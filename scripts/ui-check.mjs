@@ -95,6 +95,10 @@ try {
   const viewport = await page.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight }))
   console.log(`  window: ${viewport.width}×${viewport.height}`)
 
+  // Pin the interface language for deterministic assertions, whatever the host OS locale is.
+  await page.click('[data-testid="lang-en"]')
+  await page.waitForFunction(() => document.documentElement.lang === 'en')
+
   assert(
     (await page.locator('.empty-title').innerText()).includes('The reel is empty.'),
     'empty state is shown on a fresh profile'
@@ -190,6 +194,92 @@ try {
   await page.waitForFunction(() => document.querySelector('video')?.paused === true)
   assert(true, 'play button pauses playback')
 
+  // Autoplay next: a finished reel advances to the next one, wraps at the end, and honours the toggle.
+  const autoplay = page.locator('[data-testid="autoplay-button"]')
+  assert((await autoplay.getAttribute('aria-pressed')) === 'true', 'autoplay is on by default')
+  assert((await autoplay.innerText()).trim() === 'AUTO', 'autoplay toggle reads AUTO')
+
+  await page.evaluate(() => {
+    const v = document.querySelector('video')
+    v.currentTime = v.duration - 0.4
+  })
+  await page.click('[data-testid="play-button"]')
+  await page.waitForFunction(
+    () => {
+      const v = document.querySelector('video')
+      const title = document.querySelector('.now-title')?.textContent
+      return (
+        title === 'The Long Goodbye.mp4' &&
+        Boolean(v) &&
+        v.paused === false &&
+        v.readyState >= 2 &&
+        Math.abs(v.duration - 10) < 0.2
+      )
+    },
+    undefined,
+    { timeout: 15000 }
+  )
+  assert(true, 'a finished reel auto-advances to the next reel and keeps playing')
+
+  await page.waitForTimeout(300)
+  await autoplay.click()
+  assert((await autoplay.getAttribute('aria-pressed')) === 'false', 'autoplay toggle switches off')
+  await page.evaluate(() => {
+    const v = document.querySelector('video')
+    v.currentTime = v.duration - 0.3
+  })
+  await page.waitForFunction(
+    () => {
+      const v = document.querySelector('video')
+      return Boolean(v && v.ended && v.paused)
+    },
+    undefined,
+    { timeout: 15000 }
+  )
+  await page.waitForTimeout(300)
+  assert(
+    (await page.locator('.now-title').innerText()) === 'The Long Goodbye.mp4',
+    'with autoplay off the reel stays on screen when it ends'
+  )
+  await autoplay.click()
+  assert((await autoplay.getAttribute('aria-pressed')) === 'true', 'autoplay toggle switches back on')
+
+  await page.locator('[data-testid="file-row"]', { hasText: 'Amber Study No. 4' }).click()
+  await page.waitForFunction(
+    () => {
+      const v = document.querySelector('video')
+      return (
+        Boolean(v) &&
+        Math.abs(v.duration - 6) < 0.2 &&
+        v.paused === false &&
+        v.readyState >= 2 &&
+        document.querySelector('.now-title')?.textContent === 'Amber Study No. 4.mp4'
+      )
+    },
+    undefined,
+    { timeout: 15000 }
+  )
+  await page.evaluate(() => {
+    const v = document.querySelector('video')
+    v.currentTime = v.duration - 0.35
+  })
+  await page.waitForFunction(
+    () => {
+      const v = document.querySelector('video')
+      return (
+        document.querySelector('.now-title')?.textContent === 'Nightfall, Reel 02.mp4' &&
+        Boolean(v) &&
+        v.paused === false &&
+        v.readyState >= 2
+      )
+    },
+    undefined,
+    { timeout: 15000 }
+  )
+  assert(true, 'the last reel wraps around to the first reel and keeps playing')
+  await page.click('[data-testid="play-button"]')
+  await page.waitForFunction(() => document.querySelector('video')?.paused === true)
+
   // Seek via scrubber.
   const scrub = await page.locator('[data-testid="scrub"]').boundingBox()
   await page.mouse.click(scrub.x + scrub.width * 0.35, scrub.y + scrub.height / 2)
@@ -248,6 +338,33 @@ try {
   assert(state.rate === 1.5, 'selected reel keeps the chosen 1.5× rate')
   await page.screenshot({ path: path.join(outputDir, '03-player.png') })
 
+  // Language switch: English → 中文.
+  await page.click('[data-testid="lang-zh"]')
+  await page.waitForFunction(() => document.documentElement.lang === 'zh-CN')
+  assert((await page.locator('.now-kicker').innerText()).includes('正在放映'), 'header switches to Chinese')
+  assert((await page.locator('.deck-kicker').innerText()).trim() === '第 002 卷', 'deck kicker switches to Chinese')
+  assert((await page.locator('.rate-micro').innerText()).trim() === '倍速', 'rate control switches to Chinese')
+  assert((await page.locator('.autoplay-label').innerText()).trim() === '连播', 'autoplay toggle switches to Chinese')
+  assert((await page.locator('.import-label').innerText()).trim() === '导入文件夹', 'sidebar import button switches to Chinese')
+  await page.waitForTimeout(350)
+  await page.screenshot({ path: path.join(outputDir, '07-i18n-zh.png') })
+
+  await page.locator('.tool-button').first().click()
+  await page.waitForSelector('.help-modal')
+  assert(
+    (await page.locator('.help-title').innerText()).includes('放映室手册'),
+    'keyboard manual is translated'
+  )
+  await page.waitForTimeout(450)
+  await page.screenshot({ path: path.join(outputDir, '08-help-zh.png') })
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('.help-modal', { state: 'detached' })
+  assert(true, 'Escape closes the Chinese keyboard manual')
+
+  await page.click('[data-testid="lang-en"]')
+  await page.waitForFunction(() => document.documentElement.lang === 'en')
+  assert((await page.locator('.rate-micro').innerText()).trim() === 'RATE', 'interface switches back to English')
+
   // Keyboard manual.
   await page.locator('.tool-button').first().click()
   await page.waitForSelector('.help-modal')
@@ -259,6 +376,9 @@ try {
   assert(true, 'Escape closes the keyboard manual')
 
   // Resume check: seek into the reel, pause, then relaunch.
+  await page.click('[data-testid="rate-button"]')
+  await page.waitForSelector('.speed-menu')
+  await page.click('[data-testid="rate-1"]')
   await page.click('[data-testid="play-button"]')
   await page.waitForFunction(() => document.querySelector('video')?.paused === false)
   await page.waitForTimeout(300)
@@ -268,6 +388,14 @@ try {
   await page.click('[data-testid="play-button"]')
   await page.waitForFunction(() => document.querySelector('video')?.paused === true)
   const beforeClose = await videoState(page)
+
+  // Leave Chinese + autoplay-off behind to verify both preferences survive a relaunch.
+  await page.click('[data-testid="lang-zh"]')
+  await page.waitForFunction(() => document.documentElement.lang === 'zh-CN')
+  await page.click('[data-testid="autoplay-button"]')
+  await page.waitForFunction(
+    () => document.querySelector('[data-testid="autoplay-button"]')?.getAttribute('aria-pressed') === 'false'
+  )
   await page.waitForTimeout(200)
   await app.close()
 
@@ -282,6 +410,25 @@ try {
   await waitForVideo(page)
   await page.waitForTimeout(400)
   state = await videoState(page)
+  assert(
+    (await page.evaluate(() => document.documentElement.lang)) === 'zh-CN',
+    'language preference persists across relaunch'
+  )
+  assert(
+    (await page.locator('.rate-micro').innerText()).trim() === '倍速',
+    'restored interface is still Chinese'
+  )
+  assert(
+    (await page.locator('[data-testid="autoplay-button"]').getAttribute('aria-pressed')) === 'false',
+    'autoplay preference persists across relaunch'
+  )
+  await page.click('[data-testid="lang-en"]')
+  await page.waitForFunction(() => document.documentElement.lang === 'en')
+  await page.click('[data-testid="autoplay-button"]')
+  assert(
+    (await page.locator('[data-testid="autoplay-button"]').getAttribute('aria-pressed')) === 'true',
+    'autoplay can be switched back on after relaunch'
+  )
   assert(
     (await page.locator('.now-title').innerText()) === 'The Long Goodbye.mp4',
     'last screened reel is restored on relaunch'

@@ -4,7 +4,36 @@ import path from 'node:path'
 import { scanMany } from './library'
 import { handleMediaRequest, MediaGuard, registerMediaScheme } from './media'
 import { RootStore } from './store'
-import type { MediaNode } from '../shared/types'
+import type { Locale, MediaNode } from '../shared/types'
+
+const menuText: Record<Locale, Record<string, string>> = {
+  en: {
+    file: 'File',
+    importFolder: 'Import Folder…',
+    view: 'View',
+    toggleIndex: 'Toggle Index',
+    dialogTitle: 'Import folders into the archive',
+    dialogButton: 'Import',
+    about: 'A private screening room for local films.',
+    edit: 'Edit',
+    window: 'Window',
+    help: 'Help'
+  },
+  zh: {
+    file: '文件',
+    importFolder: '导入文件夹…',
+    view: '视图',
+    toggleIndex: '展开 / 收起索引',
+    dialogTitle: '将文件夹导入片库',
+    dialogButton: '导入',
+    about: '为本地影片准备的私人放映室。',
+    edit: '编辑',
+    window: '窗口',
+    help: '帮助'
+  }
+}
+
+let currentLocale: Locale = 'en'
 
 if (process.env.NOCTURNE_USER_DATA) {
   app.setPath('userData', process.env.NOCTURNE_USER_DATA)
@@ -23,16 +52,44 @@ function sendToRenderer(channel: string): void {
   mainWindow?.webContents.send(channel)
 }
 
-function buildMenu(): void {
+function buildMenu(locale: Locale = currentLocale): void {
   const isMac = process.platform === 'darwin'
+  const text = menuText[locale]
 
   const template: MenuItemConstructorOptions[] = [
-    ...(isMac ? [{ role: 'appMenu' as const }] : []),
+    ...(isMac
+      ? [
+          {
+            label: 'Nocturne',
+            submenu: [
+              { role: 'about' as const },
+              { type: 'separator' as const },
+              { role: 'hide' as const },
+              { role: 'hideOthers' as const },
+              { role: 'unhide' as const },
+              { type: 'separator' as const },
+              { role: 'quit' as const }
+            ]
+          }
+        ]
+      : []),
     {
-      label: 'File',
+      label: text.edit,
+      submenu: [
+        { role: 'undo' },
+        { role: 'redo' },
+        { type: 'separator' },
+        { role: 'cut' },
+        { role: 'copy' },
+        { role: 'paste' },
+        { role: 'selectAll' }
+      ]
+    },
+    {
+      label: text.file,
       submenu: [
         {
-          label: 'Import Folder…',
+          label: text.importFolder,
           accelerator: 'CmdOrCtrl+O',
           click: () => sendToRenderer('menu:import')
         },
@@ -45,26 +102,36 @@ function buildMenu(): void {
       ]
     },
     {
-      label: 'View',
+      label: text.view,
       submenu: [
         {
-          label: 'Toggle Index',
+          label: text.toggleIndex,
           accelerator: 'CmdOrCtrl+B',
           click: () => sendToRenderer('menu:toggle-sidebar')
         },
         { type: 'separator' },
-        { role: 'reload' },
-        { role: 'forceReload' },
-        { role: 'toggleDevTools' },
+        { role: 'reload', label: locale === 'zh' ? '重新加载' : 'Reload' },
+        { role: 'forceReload', label: locale === 'zh' ? '强制重新加载' : 'Force Reload' },
+        { role: 'toggleDevTools', label: locale === 'zh' ? '开发者工具' : 'Toggle Developer Tools' },
         { type: 'separator' },
-        { role: 'resetZoom' },
-        { role: 'zoomIn' },
-        { role: 'zoomOut' },
+        { role: 'resetZoom', label: locale === 'zh' ? '实际大小' : 'Actual Size' },
+        { role: 'zoomIn', label: locale === 'zh' ? '放大' : 'Zoom In' },
+        { role: 'zoomOut', label: locale === 'zh' ? '缩小' : 'Zoom Out' },
         { type: 'separator' },
-        { role: 'togglefullscreen' }
+        { role: 'togglefullscreen', label: locale === 'zh' ? '进入 / 退出全屏' : 'Toggle Full Screen' }
       ]
     },
-    { role: 'windowMenu' }
+    {
+      label: text.window,
+      submenu: isMac
+        ? [
+            { role: 'minimize' },
+            { role: 'zoom' },
+            { type: 'separator' },
+            { role: 'front' }
+          ]
+        : [{ role: 'minimize' }, { role: 'close' }]
+    }
   ]
 
   Menu.setApplicationMenu(Menu.buildFromTemplate(template))
@@ -133,7 +200,19 @@ app.whenReady().then(async () => {
   app.setAboutPanelOptions({
     applicationName: 'Nocturne',
     applicationVersion: app.getVersion(),
-    copyright: 'A private screening room for local films.'
+    copyright: menuText[currentLocale].about
+  })
+
+  ipcMain.on('app:set-locale', (_event, locale: unknown) => {
+    if (locale !== 'en' && locale !== 'zh') return
+    if (locale === currentLocale) return
+    currentLocale = locale
+    buildMenu(locale)
+    app.setAboutPanelOptions({
+      applicationName: 'Nocturne',
+      applicationVersion: app.getVersion(),
+      copyright: menuText[locale].about
+    })
   })
 
   store = new RootStore(path.join(app.getPath('userData'), 'library.json'))
@@ -142,9 +221,10 @@ app.whenReady().then(async () => {
   protocol.handle('vid', (request) => handleMediaRequest(request, guard))
 
   ipcMain.handle('library:import', async () => {
+    const text = menuText[currentLocale]
     const options: OpenDialogOptions = {
-      title: 'Import folders into the archive',
-      buttonLabel: 'Import',
+      title: text.dialogTitle,
+      buttonLabel: text.dialogButton,
       properties: ['openDirectory', 'multiSelections']
     }
     const result = mainWindow

@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import type { FlatItem } from '../lib/archive'
+import type { Translator } from '../lib/i18n'
 import { clamp, extensionOf, formatBytes, formatDimensions, formatRate, formatTime } from '../lib/format'
 import { SpeedMenu } from './SpeedMenu'
 import {
   ExitFullscreenIcon,
   ForwardIcon,
   FullscreenIcon,
+  LoopIcon,
   PauseIcon,
   PipIcon,
   PlayIcon,
@@ -27,6 +29,7 @@ interface DeckProps {
   volume: number
   muted: boolean
   isFullscreen: boolean
+  autoplayNext: boolean
   dimensions: { width: number; height: number } | null
   pipSupported: boolean
   onTogglePlay: () => void
@@ -37,8 +40,10 @@ interface DeckProps {
   onRateChange: (rate: number) => void
   onVolumeChange: (volume: number) => void
   onToggleMute: () => void
+  onToggleAutoplay: () => void
   onTogglePip: () => void
   onToggleFullscreen: () => void
+  t: Translator
 }
 
 export function Deck({
@@ -51,6 +56,7 @@ export function Deck({
   volume,
   muted,
   isFullscreen,
+  autoplayNext,
   dimensions,
   pipSupported,
   onTogglePlay,
@@ -61,8 +67,10 @@ export function Deck({
   onRateChange,
   onVolumeChange,
   onToggleMute,
+  onToggleAutoplay,
   onTogglePip,
-  onToggleFullscreen
+  onToggleFullscreen,
+  t
 }: DeckProps) {
   const [speedOpen, setSpeedOpen] = useState(false)
   const [dragRatio, setDragRatio] = useState<number | null>(null)
@@ -159,12 +167,14 @@ export function Deck({
       <div className="deck-top">
         <div className="deck-ident">
           <span className="deck-kicker">
-            {active ? `REEL ${String(active.index).padStart(3, '0')}` : 'THE DECK'}
+            {active
+              ? t('deck.reelKicker', { index: String(active.index).padStart(3, '0') })
+              : t('deck.idleKicker')}
           </span>
-          <span className="deck-name">{active ? active.name : 'No reel loaded.'}</span>
+          <span className="deck-name">{active ? active.name : t('deck.idleName')}</span>
         </div>
         <div className="deck-specs">
-          {specs.length > 0 ? specs.join('  ·  ') : 'IMPORT A FOLDER TO BEGIN'}
+          {specs.length > 0 ? specs.join('  ·  ') : t('deck.specsFallback')}
         </div>
       </div>
 
@@ -175,7 +185,7 @@ export function Deck({
           className={`scrub ${mediaDisabled ? 'is-disabled' : ''} ${dragRatio !== null ? 'is-dragging' : ''}`}
           role="slider"
           tabIndex={mediaDisabled || !hasDuration ? -1 : 0}
-          aria-label="Seek"
+          aria-label={t('deck.seekAria')}
           aria-valuemin={0}
           aria-valuemax={Math.floor(duration)}
           aria-valuenow={Math.floor(currentTime)}
@@ -214,8 +224,8 @@ export function Deck({
             className="transport-button nav-button"
             onClick={onPrev}
             disabled={mediaDisabled}
-            aria-label="Previous reel"
-            title="Previous reel (P)"
+            aria-label={t('deck.prev')}
+            title={t('deck.prevTitle')}
           >
             <SkipBackIcon size={15} />
           </button>
@@ -224,8 +234,8 @@ export function Deck({
             className="transport-button skip-button"
             onClick={() => onSkip(-10)}
             disabled={mediaDisabled}
-            aria-label="Rewind ten seconds"
-            title="Rewind ten seconds (J)"
+            aria-label={t('deck.back10')}
+            title={t('deck.back10Title')}
           >
             <RewindIcon size={13} />
             <span className="skip-label">10</span>
@@ -235,8 +245,8 @@ export function Deck({
             className={`play-button ${isPlaying ? 'is-playing' : ''}`}
             onClick={onTogglePlay}
             disabled={mediaDisabled}
-            aria-label={isPlaying ? 'Pause' : 'Play'}
-            title={isPlaying ? 'Pause (Space)' : 'Play (Space)'}
+            aria-label={isPlaying ? t('deck.pause') : t('deck.play')}
+            title={isPlaying ? t('deck.pauseTitle') : t('deck.playTitle')}
             data-testid="play-button"
           >
             <span className="play-ring" aria-hidden="true" />
@@ -247,8 +257,8 @@ export function Deck({
             className="transport-button skip-button"
             onClick={() => onSkip(10)}
             disabled={mediaDisabled}
-            aria-label="Forward ten seconds"
-            title="Forward ten seconds (L)"
+            aria-label={t('deck.forward10')}
+            title={t('deck.forward10Title')}
           >
             <ForwardIcon size={13} />
             <span className="skip-label">10</span>
@@ -258,14 +268,27 @@ export function Deck({
             className="transport-button nav-button"
             onClick={onNext}
             disabled={mediaDisabled}
-            aria-label="Next reel"
-            title="Next reel (N)"
+            aria-label={t('deck.next')}
+            title={t('deck.nextTitle')}
           >
             <SkipForwardIcon size={15} />
           </button>
         </div>
 
         <div className="deck-right">
+          <button
+            type="button"
+            className={`autoplay-button ${autoplayNext ? 'is-on' : ''}`}
+            onClick={onToggleAutoplay}
+            aria-pressed={autoplayNext}
+            aria-label={t('deck.autoplayAria')}
+            title={t('deck.autoplayTitle')}
+            data-testid="autoplay-button"
+          >
+            <LoopIcon size={14} />
+            <span className="autoplay-label">{t('deck.autoplayLabel')}</span>
+          </button>
+
           <div className={`rate-wrap ${speedOpen ? 'is-open' : ''}`} ref={speedWrapRef}>
             <button
               type="button"
@@ -273,15 +296,16 @@ export function Deck({
               onClick={() => setSpeedOpen((open) => !open)}
               aria-haspopup="menu"
               aria-expanded={speedOpen}
-              title="Projection rate (, and .)"
+              title={t('deck.rateTitle')}
               data-testid="rate-button"
             >
-              <span className="rate-micro">RATE</span>
+              <span className="rate-micro">{t('deck.rateMicro')}</span>
               <span className="rate-figure">{formatRate(rate)}</span>
             </button>
             {speedOpen && (
               <SpeedMenu
                 rate={rate}
+                t={t}
                 onSelect={(value) => {
                   onRateChange(value)
                   setSpeedOpen(false)
@@ -295,8 +319,8 @@ export function Deck({
               type="button"
               className="transport-button icon-button"
               onClick={onToggleMute}
-              aria-label={muted ? 'Unmute' : 'Mute'}
-              title={muted ? 'Unmute (M)' : 'Mute (M)'}
+              aria-label={muted ? t('deck.unmute') : t('deck.mute')}
+              title={muted ? t('deck.unmuteTitle') : t('deck.muteTitle')}
             >
               {muted || volume === 0 ? (
                 <VolumeMuteIcon size={16} />
@@ -312,7 +336,7 @@ export function Deck({
               step={0.01}
               value={muted ? 0 : volume}
               onChange={(event) => onVolumeChange(Number(event.target.value))}
-              aria-label="Volume"
+              aria-label={t('deck.volumeAria')}
               data-testid="volume"
             />
           </div>
@@ -325,8 +349,8 @@ export function Deck({
               className="transport-button icon-button pip-button"
               onClick={onTogglePip}
               disabled={mediaDisabled}
-              aria-label="Picture in picture"
-              title="Picture in picture"
+              aria-label={t('deck.pip')}
+              title={t('deck.pip')}
             >
               <PipIcon size={16} />
             </button>
@@ -337,8 +361,8 @@ export function Deck({
             className="transport-button icon-button fullscreen-button"
             onClick={onToggleFullscreen}
             disabled={mediaDisabled}
-            aria-label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
-            title={isFullscreen ? 'Exit fullscreen (F)' : 'Fullscreen (F)'}
+            aria-label={isFullscreen ? t('deck.exitFullscreen') : t('deck.fullscreen')}
+            title={isFullscreen ? t('deck.exitFullscreenTitle') : t('deck.fullscreenTitle')}
             data-testid="fullscreen-button"
           >
             {isFullscreen ? <ExitFullscreenIcon size={16} /> : <FullscreenIcon size={16} />}
@@ -349,21 +373,21 @@ export function Deck({
       <div className="deck-foot">
         <span className="deck-hints">
           <span className="hint-pair">
-            <kbd>SPACE</kbd> PLAY
+            <kbd>SPACE</kbd> {t('deck.hintPlay')}
           </span>
           <span className="hint-pair">
             <kbd>←</kbd>
-            <kbd>→</kbd> SEEK
+            <kbd>→</kbd> {t('deck.hintSeek')}
           </span>
           <span className="hint-pair">
             <kbd>,</kbd>
-            <kbd>.</kbd> RATE
+            <kbd>.</kbd> {t('deck.hintRate')}
           </span>
           <span className="hint-pair">
-            <kbd>F</kbd> FULLSCREEN
+            <kbd>F</kbd> {t('deck.hintFullscreen')}
           </span>
         </span>
-        <span className="deck-motto">35MM SOUL — DIGITAL BODY</span>
+        <span className="deck-motto">{t('deck.motto')}</span>
       </div>
     </div>
   )

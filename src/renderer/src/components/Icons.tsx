@@ -195,6 +195,17 @@ export function ChevronIcon({ size = 18, ...props }: IconProps) {
   )
 }
 
+export function LoopIcon({ size = 18, ...props }: IconProps) {
+  return (
+    <Stroke size={size} {...props}>
+      <path d="M17 3.5 19.5 6 17 8.5" />
+      <path d="M4.5 11V9.5A3.5 3.5 0 0 1 8 6h11.5" />
+      <path d="M7 20.5 4.5 18 7 15.5" />
+      <path d="M19.5 13v1.5A3.5 3.5 0 0 1 16 18H4.5" />
+    </Stroke>
+  )
+}
+
 export function HelpIcon({ size = 18, ...props }: IconProps) {
   return (
     <Stroke size={size} {...props}>

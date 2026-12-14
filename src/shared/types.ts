@@ -1,5 +1,7 @@
 export type MediaKind = 'dir' | 'file'
 
+export type Locale = 'en' | 'zh'
+
 export interface MediaNode {
   name: string
   path: string
@@ -11,6 +13,7 @@ export interface MediaNode {
 export interface NocturneApi {
   platform: string
   isDesktop: true
+  setLocale: (locale: Locale) => void
   importDirectories: () => Promise<MediaNode[] | null>
   scanPaths: (paths: string[]) => Promise<MediaNode[]>
   restoreLibrary: () => Promise<MediaNode[]>

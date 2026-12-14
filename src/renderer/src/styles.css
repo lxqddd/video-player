@@ -864,6 +864,45 @@ kbd {
   -webkit-app-region: no-drag;
 }
 
+.lang-toggle {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.16);
+}
+
+.lang-option {
+  height: 100%;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 1px;
+  background: transparent;
+  color: var(--paper-faint);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    color 0.2s ease,
+    background 0.2s ease;
+}
+
+.lang-option:hover {
+  color: var(--paper);
+}
+
+.lang-option.is-active {
+  background: var(--amber-soft);
+  color: var(--amber-bright);
+}
+
+.lang-option[data-testid='lang-zh'] {
+  letter-spacing: 0.04em;
+}
+
 .tool-button {
   display: flex;
   align-items: center;
@@ -1592,6 +1631,46 @@ kbd {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.autoplay-button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--paper-faint);
+  cursor: pointer;
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease,
+    background 0.2s ease;
+}
+
+.autoplay-button:hover {
+  border-color: var(--line-strong);
+  color: var(--paper);
+}
+
+.autoplay-button.is-on {
+  border-color: rgba(231, 161, 60, 0.4);
+  background: var(--amber-wash);
+  color: var(--amber);
+}
+
+.autoplay-button.is-on:hover {
+  border-color: rgba(231, 161, 60, 0.6);
+  color: var(--amber-bright);
+}
+
+.autoplay-label {
+  padding-top: 1px;
+  font-size: 7.5px;
+  letter-spacing: 0.2em;
+  line-height: 1;
 }
 
 .rate-wrap {
@@ -2488,6 +2567,92 @@ kbd {
   }
 }
 
+/* ---------- Chinese typography ---------- */
+
+html[lang='zh-CN'] {
+  --display: 'Fraunces Variable', 'Fraunces', 'Songti SC', 'STSong', 'Noto Serif CJK SC',
+    'Source Han Serif SC', 'PingFang SC', 'Microsoft YaHei', serif;
+  --mono: 'IBM Plex Mono', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei',
+    ui-monospace, 'SFMono-Regular', Menlo, monospace;
+}
+
+html[lang='zh-CN'] .now-title,
+html[lang='zh-CN'] .deck-name,
+html[lang='zh-CN'] .empty-title,
+html[lang='zh-CN'] .help-title,
+html[lang='zh-CN'] .drop-title,
+html[lang='zh-CN'] .screen-error h2,
+html[lang='zh-CN'] .rate-figure,
+html[lang='zh-CN'] .speed-figure {
+  font-style: normal;
+  letter-spacing: 0.01em;
+}
+
+html[lang='zh-CN'] .empty-title,
+html[lang='zh-CN'] .help-title,
+html[lang='zh-CN'] .drop-title {
+  line-height: 1.18;
+}
+
+html[lang='zh-CN'] .empty-title em,
+html[lang='zh-CN'] .help-title em,
+html[lang='zh-CN'] .drop-title em {
+  font-style: normal;
+  padding-right: 0.06em;
+}
+
+html[lang='zh-CN'] .brand-caption,
+html[lang='zh-CN'] .now-kicker,
+html[lang='zh-CN'] .deck-kicker,
+html[lang='zh-CN'] .deck-motto,
+html[lang='zh-CN'] .sidebar-foot,
+html[lang='zh-CN'] .rail-foot,
+html[lang='zh-CN'] .empty-kicker,
+html[lang='zh-CN'] .empty-hint,
+html[lang='zh-CN'] .drop-kicker,
+html[lang='zh-CN'] .help-kicker,
+html[lang='zh-CN'] .error-kicker,
+html[lang='zh-CN'] .import-label,
+html[lang='zh-CN'] .tool-button,
+html[lang='zh-CN'] .rail-word,
+html[lang='zh-CN'] .rail-tally-label,
+html[lang='zh-CN'] .now-path,
+html[lang='zh-CN'] .section-head,
+html[lang='zh-CN'] .filter-field input,
+html[lang='zh-CN'] .deck-hints,
+html[lang='zh-CN'] .deck-specs,
+html[lang='zh-CN'] .help-row dt,
+html[lang='zh-CN'] .help-row dd,
+html[lang='zh-CN'] .speed-head,
+html[lang='zh-CN'] .speed-foot,
+html[lang='zh-CN'] .cue-indicator,
+html[lang='zh-CN'] .stage-toast,
+html[lang='zh-CN'] .rate-flash {
+  letter-spacing: 0.06em;
+}
+
+html[lang='zh-CN'] .rate-micro,
+html[lang='zh-CN'] .autoplay-label,
+html[lang='zh-CN'] .speed-state,
+html[lang='zh-CN'] .folder-count,
+html[lang='zh-CN'] .file-size,
+html[lang='zh-CN'] .deck-index {
+  font-size: 9px;
+  letter-spacing: 0.08em;
+}
+
+html[lang='zh-CN'] .sidebar-foot,
+html[lang='zh-CN'] .rail-word,
+html[lang='zh-CN'] .help-row dt,
+html[lang='zh-CN'] .help-row dd {
+  line-height: 1.7;
+}
+
+html[lang='zh-CN'] .keycap-part,
+html[lang='zh-CN'] .keycap-alternative {
+  letter-spacing: 0.04em;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -2496,4 +2661,24 @@ kbd {
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
   }
+}
+
+html[lang='zh-CN'] .foot-stats {
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+}
+
+html[lang='zh-CN'] .foot-note,
+html[lang='zh-CN'] .help-foot {
+  font-size: 8.5px;
+  letter-spacing: 0.06em;
+}
+
+html[lang='zh-CN'] .deck-hints {
+  font-size: 8.5px;
+  letter-spacing: 0.04em;
+}
+
+html[lang='zh-CN'] .deck-hints kbd {
+  font-size: 7.5px;
 }

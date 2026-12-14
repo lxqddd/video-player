@@ -1,43 +1,47 @@
 import { useEffect, useRef } from 'react'
+import type { Translator } from '../lib/i18n'
 import { CloseIcon } from './Icons'
 
 interface HelpModalProps {
   open: boolean
   onClose: () => void
+  t: Translator
 }
 
-const GROUPS: { title: string; rows: [string, string][] }[] = [
-  {
-    title: 'TRANSPORT',
-    rows: [
-      ['Space / K', 'Play or pause'],
-      ['← / →', 'Seek five seconds'],
-      ['Shift + ← / →', 'Seek thirty seconds'],
-      ['J / L', 'Seek ten seconds'],
-      ['Home / End', 'Head or tail'],
-      ['N / P', 'Next or previous reel'],
-      ['M', 'Mute the room'],
-      ['F', 'Fullscreen']
-    ]
-  },
-  {
-    title: 'PROJECTION',
-    rows: [
-      [', / .', 'Slow down / speed up'],
-      ['RATE', 'Open the rate menu'],
-      ['0.25× – 3×', 'Available projection speeds']
-    ]
-  },
-  {
-    title: 'ARCHIVE',
-    rows: [
-      ['⌘ O', 'Import a folder'],
-      ['⌘ B', 'Toggle the index'],
-      ['/', 'Filter the index'],
-      ['?', 'This manual']
-    ]
-  }
-]
+function buildGroups(t: Translator): { title: string; rows: [string, string][] }[] {
+  return [
+    {
+      title: t('help.groupTransport'),
+      rows: [
+        [`${t('help.keySpace')} / K`, t('help.playPause')],
+        ['← / →', t('help.seekFive')],
+        ['Shift + ← / →', t('help.seekThirty')],
+        ['J / L', t('help.seekTen')],
+        ['Home / End', t('help.headTail')],
+        ['N / P', t('help.nextPrev')],
+        ['M', t('help.mute')],
+        ['F', t('help.fullscreen')]
+      ]
+    },
+    {
+      title: t('help.groupProjection'),
+      rows: [
+        [', / .', t('help.slowFast')],
+        [t('deck.rateMicro'), t('help.rateMenu')],
+        ['0.25× – 3×', t('help.rateRange')]
+      ]
+    },
+    {
+      title: t('help.groupArchive'),
+      rows: [
+        ['⌘ O', t('help.importFolder')],
+        ['⌘ B', t('help.toggleIndex')],
+        ['/', t('help.filterIndex')],
+        ['?', t('help.thisManual')]
+      ]
+    }
+  ]
+}
 
 function KeyCaps({ label }: { label: string }) {
   const alternatives = label.split(' / ')
@@ -58,7 +62,7 @@ function KeyCaps({ label }: { label: string }) {
   )
 }
 
-export function HelpModal({ open, onClose }: HelpModalProps) {
+export function HelpModal({ open, onClose, t }: HelpModalProps) {
   const closeRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
@@ -78,6 +82,8 @@ export function HelpModal({ open, onClose }: HelpModalProps) {
 
   if (!open) return null
 
+  const groups = buildGroups(t)
+
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div
@@ -88,22 +94,24 @@ export function HelpModal({ open, onClose }: HelpModalProps) {
         onClick={(event) => event.stopPropagation()}
       >
         <div className="help-head">
-          <span className="help-kicker">HOUSE RULES — NO. 01</span>
+          <span className="help-kicker">{t('help.kicker')}</span>
           <button
             ref={closeRef}
             type="button"
             className="ghost-icon"
             onClick={onClose}
-            aria-label="Close keyboard manual"
+            aria-label={t('help.closeAria')}
           >
             <CloseIcon size={16} />
           </button>
         </div>
         <h2 id="help-title" className="help-title">
-          A small manual for the <em>screening room.</em>
+          {t('help.titleA')}
+          <em>{t('help.titleEm')}</em>
+          {t('help.titleB')}
         </h2>
         <div className="help-groups">
-          {GROUPS.map((group) => (
+          {groups.map((group) => (
             <section className="help-group" key={group.title}>
               <h3>{group.title}</h3>
               <dl>
@@ -120,8 +128,8 @@ export function HelpModal({ open, onClose }: HelpModalProps) {
           ))}
         </div>
         <div className="help-foot">
-          <span>NOCTURNE PLAYS LOCAL FILES ONLY.</span>
-          <span>CODEC SUPPORT COMES FROM THE BUILT-IN CHROMIUM ENGINE.</span>
+          <span>{t('help.footLocal')}</span>
+          <span>{t('help.footCodec')}</span>
         </div>
       </div>
     </div>

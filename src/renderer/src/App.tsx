@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { SyntheticEvent } from 'react'
-import type { MediaNode } from '../../shared/types'
+import type { Locale, MediaNode } from '../../shared/types'
 import type { ArchiveNode, FlatItem } from './lib/archive'
 import {
   collectFolderPaths,
@@ -11,6 +11,8 @@ import {
 } from './lib/archive'
 import { buildWebRoots, collectDroppedFiles, isIos } from './lib/import-web'
 import { clamp, extensionOf, formatRate, formatTime } from './lib/format'
+import type { MessageKey } from './lib/i18n'
+import { createTranslator, detectLocale } from './lib/i18n'
 import {
   readResumeMap,
   readStored,
@@ -30,11 +32,6 @@ const desktopApi = typeof window !== 'undefined' ? window.nocturne : undefined
 const isDesktop = Boolean(desktopApi)
 const initialResumeMap = typeof window !== 'undefined' ? readResumeMap() : {}
 
-interface PlaybackError {
-  title: string
-  detail: string
-}
-
 interface Flash {
   id: number
   text: string
@@ -42,7 +39,23 @@ interface Flash {
 
 interface Toast {
   id: number
-  text: string
+  key: MessageKey
+  vars?: Record<string, string | number>
+}
+
+function errorDetailKey(code: number): MessageKey {
+  switch (code) {
+    case 1:
+      return 'app.errorInterrupted'
+    case 2:
+      return 'app.errorRead'
+    case 3:
+      return 'app.errorCodec'
+    case 4:
+      return 'app.errorContainer'
+    default:
+      return 'app.errorGeneric'
+  }
 }
 
 function normalizeDesktopRoots(nodes: MediaNode[]): ArchiveNode[] {
@@ -97,13 +110,17 @@ export default function App() {
   const [rate, setRate] = useState(() => clamp(readStored<number>('rate', 1), 0.25, 3))
   const [volume, setVolume] = useState(() => clamp(readStored<number>('volume', 0.85), 0, 1))
   const [muted, setMuted] = useState(false)
+  const [autoplayNext, setAutoplayNext] = useState(() => readStored<boolean>('autoplayNext', true))
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [idle, setIdle] = useState(false)
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<PlaybackError | null>(null)
+  const [errorCode, setErrorCode] = useState<number | null>(null)
   const [rateFlash, setRateFlash] = useState<Flash | null>(null)
   const [toast, setToast] = useState<Toast | null>(null)
   const [mediaNonce, setMediaNonce] = useState(0)
+  const [locale, setLocale] = useState<Locale>(() => detectLocale())
+
+  const t = useMemo(() => createTranslator(locale), [locale])
 
   const videoRef = useRef<HTMLVideoElement>(null)
   const shellRef = useRef<HTMLDivElement>(null)
@@ -134,8 +151,8 @@ export default function App() {
   const pipSupported =
     typeof document !== 'undefined' && document.pictureInPictureEnabled === true
 
-  const notify = useCallback((text: string) => {
-    setToast({ id: Date.now() + Math.random(), text })
+  const notify = useCallback((key: MessageKey, vars?: Record<string, string | number>) => {
+    setToast({ id: Date.now() + Math.random(), key, vars })
   }, [])
 
   useEffect(() => {
@@ -145,6 +162,16 @@ export default function App() {
   useEffect(() => {
     writeStored('sidebarCollapsed', sidebarCollapsed)
   }, [sidebarCollapsed])
+
+  useEffect(() => {
+    writeStored('autoplayNext', autoplayNext)
+  }, [autoplayNext])
+
+  useEffect(() => {
+    writeStored('locale', locale)
+    document.documentElement.lang = locale === 'zh' ? 'zh-CN' : 'en'
+    desktopApi?.setLocale(locale)
+  }, [locale])
 
   useEffect(() => {
     if (!isMobile) setMobileOpen(false)
@@ -228,6 +255,13 @@ export default function App() {
     []
   )
 
+  const clearResume = useCallback((path: string) => {
+    const nextMap = { ...resumeMapRef.current }
+    delete nextMap[path]
+    writeStored('resume', nextMap)
+    resumeMapRef.current = nextMap
+  }, [])
+
   const selectItem = useCallback(
     (item: FlatItem, options: { autoplay?: boolean } = {}) => {
       const autoplay = options.autoplay ?? true
@@ -246,7 +280,7 @@ export default function App() {
       activeRef.current = item
       setActive(item)
       writeStored('lastActive', item.path)
-      setError(null)
+      setErrorCode(null)
       setLoading(true)
       setCurrentTime(0)
       setDuration(0)
@@ -262,7 +296,7 @@ export default function App() {
   const addRoots = useCallback(
     (incoming: ArchiveNode[], autoSelect: boolean) => {
       if (incoming.length === 0) {
-        notify('NO REELS FOUND IN THAT SELECTION')
+        notify('notify.noReels')
         return
       }
 
@@ -312,7 +346,7 @@ export default function App() {
         if (nodes === null) return
         addRoots(normalizeDesktopRoots(nodes), true)
       } catch {
-        notify('THE FOLDER COULD NOT BE READ')
+        notify('notify.folderUnreadable')
       }
       return
     }
@@ -327,7 +361,7 @@ export default function App() {
         try {
           await desktopApi.removeRoot(root.sourcePath ?? root.path)
         } catch {
-          notify('THE INDEX COULD NOT BE UPDATED')
+          notify('notify.indexUpdateFailed')
         }
       }
 
@@ -340,10 +374,10 @@ export default function App() {
         setDuration(0)
         setBuffered(0)
         setDimensions(null)
-        setError(null)
+        setErrorCode(null)
         setIsPlaying(false)
       }
-      notify('REMOVED FROM THE INDEX')
+      notify('notify.removed')
     },
     [notify]
   )
@@ -430,11 +464,15 @@ export default function App() {
     setMuted((previous) => !previous)
   }, [])
 
+  const toggleAutoplay = useCallback(() => {
+    setAutoplayNext((enabled) => !enabled)
+  }, [])
+
   const togglePlay = useCallback(() => {
     const video = videoRef.current
     if (!video || !activeRef.current) return
     if (video.paused) {
-      void video.play().catch(() => notify('PLAYBACK WAS BLOCKED'))
+      void video.play().catch(() => notify('notify.playbackBlocked'))
     } else {
       video.pause()
     }
@@ -448,11 +486,14 @@ export default function App() {
     setCurrentTime(next)
   }, [])
 
-  const seekBy = useCallback((delta: number) => {
-    const video = videoRef.current
-    if (!video || !Number.isFinite(video.duration)) return
-    seekTo(video.currentTime + delta)
-  }, [seekTo])
+  const seekBy = useCallback(
+    (delta: number) => {
+      const video = videoRef.current
+      if (!video || !Number.isFinite(video.duration)) return
+      seekTo(video.currentTime + delta)
+    },
+    [seekTo]
+  )
 
   const toggleFullscreen = useCallback(async () => {
     const shell = shellRef.current
@@ -469,7 +510,7 @@ export default function App() {
       }
       video?.webkitEnterFullscreen?.()
     } catch {
-      notify('FULLSCREEN IS UNAVAILABLE')
+      notify('notify.fullscreenUnavailable')
     }
   }, [notify])
 
@@ -483,7 +524,7 @@ export default function App() {
         await video.requestPictureInPicture()
       }
     } catch {
-      notify('PICTURE-IN-PICTURE IS UNAVAILABLE')
+      notify('notify.pipUnavailable')
     }
   }, [notify])
 
@@ -530,7 +571,7 @@ export default function App() {
     if (saved && nextDuration > 0 && saved.time > 3 && saved.time < nextDuration - 4) {
       video.currentTime = saved.time
       setCurrentTime(saved.time)
-      notify(`RESUMED AT ${formatTime(saved.time)}`)
+      notify('notify.resumedAt', { time: formatTime(saved.time) })
     } else {
       setCurrentTime(0)
     }
@@ -538,7 +579,7 @@ export default function App() {
     video.playbackRate = rateRef.current
     if (pendingAutoplayRef.current) {
       pendingAutoplayRef.current = false
-      void video.play().catch(() => undefined)
+      void video.play().catch(() => notify('notify.pressToStart'))
     }
   }
 
@@ -575,36 +616,39 @@ export default function App() {
     setIsPlaying(false)
     const current = activeRef.current
     if (!current) return
-    const currentIndex = flatItems.findIndex((item) => item.path === current.path)
-    const next = currentIndex >= 0 ? flatItems[currentIndex + 1] : undefined
-    if (next) {
-      selectItem(next)
-    } else {
-      const nextMap = { ...resumeMapRef.current }
-      delete nextMap[current.path]
-      writeStored('resume', nextMap)
-      resumeMapRef.current = nextMap
+
+    if (!autoplayNext) {
+      clearResume(current.path)
+      return
     }
+
+    if (flatItems.length === 0) return
+    const currentIndex = flatItems.findIndex((item) => item.path === current.path)
+    const next = flatItems[(currentIndex + 1) % flatItems.length]
+    if (!next) return
+
+    if (next.path === current.path) {
+      const video = videoRef.current
+      clearResume(current.path)
+      if (video) {
+        video.currentTime = 0
+        setCurrentTime(0)
+        void video.play().catch(() => notify('notify.playbackBlocked'))
+      }
+      return
+    }
+
+    selectItem(next)
   }
 
   const handleError = () => {
-    const code = videoRef.current?.error?.code
-    const details: Record<number, string> = {
-      1: 'Playback was interrupted.',
-      2: 'The file could not be read from disk.',
-      3: 'This video codec cannot be decoded by the built-in player.',
-      4: 'This container format cannot be played by the built-in player.'
-    }
-    setError({
-      title: 'THIS PRINT CANNOT BE SCREENED',
-      detail: details[code ?? 0] ?? 'The film could not be loaded.'
-    })
+    setErrorCode(videoRef.current?.error?.code ?? 0)
     setLoading(false)
     setIsPlaying(false)
   }
 
   const retryPlayback = () => {
-    setError(null)
+    setErrorCode(null)
     setLoading(true)
     setDimensions(null)
     pendingAutoplayRef.current = true
@@ -771,7 +815,7 @@ export default function App() {
             const nodes = (await desktopApi.scanPaths(paths)) as MediaNode[]
             addRoots(normalizeDesktopRoots(nodes), true)
           } catch {
-            notify('THE DROP COULD NOT BE READ')
+            notify('notify.dropUnreadable')
           }
           return
         }
@@ -780,12 +824,12 @@ export default function App() {
       try {
         const files = await collectDroppedFiles(transfer)
         if (files.length === 0) {
-          notify('NO REELS IN THAT DROP')
+          notify('notify.noReelsInDrop')
           return
         }
         importWebFiles(files)
       } catch {
-        notify('THE DROP COULD NOT BE READ')
+        notify('notify.dropUnreadable')
       }
     }
 
@@ -806,8 +850,10 @@ export default function App() {
   const nowPath = active
     ? [active.rootName, active.location].filter(Boolean).join('  /  ')
     : flatItems.length > 0
-      ? `${flatItems.length} ${flatItems.length === 1 ? 'REEL' : 'REELS'} IN THE ARCHIVE`
-      : 'A LOCAL VIDEO PLAYER'
+      ? flatItems.length === 1
+        ? t('app.archiveCountOne')
+        : t('app.archiveCount', { count: flatItems.length })
+      : t('app.localPlayer')
 
   return (
     <div className="app" data-testid="app">
@@ -831,6 +877,7 @@ export default function App() {
         searchRef={searchRef}
         isDesktop={isDesktop}
         mobileOpen={mobileOpen}
+        t={t}
       />
 
       {isMobile && mobileOpen && (
@@ -838,7 +885,7 @@ export default function App() {
           type="button"
           className="sidebar-scrim"
           onClick={() => setMobileOpen(false)}
-          aria-label="Close the index"
+          aria-label={t('sidebar.close')}
         />
       )}
 
@@ -848,7 +895,7 @@ export default function App() {
             type="button"
             className="ghost-icon mobile-menu mobile-only"
             onClick={() => setMobileOpen(true)}
-            aria-label="Open the index"
+            aria-label={t('app.openIndex')}
             data-testid="mobile-menu"
           >
             <PanelLeftIcon size={17} />
@@ -857,25 +904,46 @@ export default function App() {
           <div className="now-block">
             <p className="now-kicker">
               <span className="amber-dot" aria-hidden="true" />
-              {active ? 'NOW SCREENING' : 'NOCTURNE ARCHIVE'}
+              {active ? t('app.nowScreening') : t('app.archiveKicker')}
             </p>
             <div className="now-title-row">
-              <h1 className="now-title">{active ? active.name : 'The screening room'}</h1>
+              <h1 className="now-title">{active ? active.name : t('app.defaultTitle')}</h1>
               {active && <span className="now-ext">{extensionOf(active.name)}</span>}
             </div>
             <p className="now-path">{nowPath}</p>
           </div>
 
           <div className="head-tools">
+            <div className="lang-toggle" role="group" aria-label={t('lang.label')}>
+              <button
+                type="button"
+                className={`lang-option ${locale === 'en' ? 'is-active' : ''}`}
+                onClick={() => setLocale('en')}
+                aria-pressed={locale === 'en'}
+                data-testid="lang-en"
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                className={`lang-option ${locale === 'zh' ? 'is-active' : ''}`}
+                onClick={() => setLocale('zh')}
+                aria-pressed={locale === 'zh'}
+                data-testid="lang-zh"
+              >
+                中文
+              </button>
+            </div>
+
             <button
               type="button"
               className="tool-button"
               onClick={() => setHelpOpen(true)}
-              aria-label="Open the keyboard manual"
-              title="Keyboard manual (?)"
+              aria-label={t('app.openManualAria')}
+              title={t('app.openManualTitle')}
             >
               <HelpIcon size={15} />
-              <span className="tool-label">Keys</span>
+              <span className="tool-label">{t('app.keys')}</span>
             </button>
             <button
               type="button"
@@ -884,7 +952,7 @@ export default function App() {
               data-testid="header-import"
             >
               <PlusIcon size={14} />
-              <span className="tool-label">Import</span>
+              <span className="tool-label">{t('app.import')}</span>
             </button>
           </div>
         </header>
@@ -936,24 +1004,25 @@ export default function App() {
                 fileCount={flatItems.length}
                 onImport={() => void handleImport()}
                 showShortcut={isDesktop}
+                t={t}
               />
             )}
 
-            {active && loading && !error && (
+            {active && loading && errorCode === null && (
               <div className="cue-indicator" aria-hidden="true">
                 <span className="cue-dot" />
-                <span>CUEING</span>
+                <span>{t('app.cueing')}</span>
               </div>
             )}
 
-            {error && (
+            {errorCode !== null && (
               <div className="screen-error" role="alert">
-                <span className="error-kicker">PROJECTION FAULT</span>
-                <h2>{error.title}</h2>
-                <p>{error.detail}</p>
+                <span className="error-kicker">{t('app.errorKicker')}</span>
+                <h2>{t('app.errorTitle')}</h2>
+                <p>{t(errorDetailKey(errorCode))}</p>
                 <div className="error-actions">
                   <button type="button" className="error-retry" onClick={retryPlayback}>
-                    Try the reel again
+                    {t('app.errorRetry')}
                   </button>
                   <span className="error-file">{active?.name}</span>
                 </div>
@@ -968,7 +1037,7 @@ export default function App() {
 
             {toast && (
               <div key={toast.id} className="stage-toast" role="status">
-                {toast.text}
+                {t(toast.key, toast.vars)}
               </div>
             )}
           </div>
@@ -983,6 +1052,7 @@ export default function App() {
             volume={volume}
             muted={muted}
             isFullscreen={isFullscreen}
+            autoplayNext={autoplayNext}
             dimensions={dimensions}
             pipSupported={pipSupported}
             onTogglePlay={togglePlay}
@@ -993,14 +1063,16 @@ export default function App() {
             onRateChange={applyRate}
             onVolumeChange={applyVolume}
             onToggleMute={toggleMute}
+            onToggleAutoplay={toggleAutoplay}
             onTogglePip={() => void togglePip()}
             onToggleFullscreen={() => void toggleFullscreen()}
+            t={t}
           />
         </div>
       </main>
 
-      {dragActive && <DropVeil />}
-      <HelpModal open={helpOpen} onClose={() => setHelpOpen(false)} />
+      {dragActive && <DropVeil t={t} />}
+      <HelpModal open={helpOpen} onClose={() => setHelpOpen(false)} t={t} />
     </div>
   )
 }

@@ -1,16 +1,18 @@
+import type { Translator } from '../lib/i18n'
 import { formatRate } from '../lib/format'
 import { PLAYBACK_RATES } from '../lib/rate'
 
 interface SpeedMenuProps {
   rate: number
   onSelect: (rate: number) => void
+  t: Translator
 }
 
-export function SpeedMenu({ rate, onSelect }: SpeedMenuProps) {
+export function SpeedMenu({ rate, onSelect, t }: SpeedMenuProps) {
   return (
-    <div className="speed-menu" role="menu" aria-label="Playback rate">
+    <div className="speed-menu" role="menu" aria-label={t('speed.menuAria')}>
       <div className="speed-menu-head">
-        <span>PROJECTION RATE</span>
+        <span>{t('speed.head')}</span>
         <span className="speed-rule" aria-hidden="true" />
         <span className="speed-current">{formatRate(rate)}</span>
       </div>
@@ -34,7 +36,8 @@ export function SpeedMenu({ rate, onSelect }: SpeedMenuProps) {
         })}
       </div>
       <div className="speed-menu-foot">
-        KEYS <kbd>,</kbd><kbd>.</kbd> TO NUDGE
+        {t('speed.footPrefix')} <kbd>,</kbd>
+        <kbd>.</kbd> {t('speed.footSuffix')}
       </div>
     </div>
   )

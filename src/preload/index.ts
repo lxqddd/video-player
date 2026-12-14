@@ -27,7 +27,10 @@ const api = {
   mediaUrl: (filePath: string): string => `vid://media/${encodeURIComponent(filePath)}`,
   onMenuImport: (callback: () => void): (() => void) => subscribe('menu:import', callback),
   onMenuToggleSidebar: (callback: () => void): (() => void) =>
-    subscribe('menu:toggle-sidebar', callback)
+    subscribe('menu:toggle-sidebar', callback),
+  setLocale: (locale: 'en' | 'zh'): void => {
+    ipcRenderer.send('app:set-locale', locale)
+  }
 }
 
 contextBridge.exposeInMainWorld('nocturne', api)

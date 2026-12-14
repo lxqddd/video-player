@@ -1,6 +1,7 @@
 import type { CSSProperties, RefObject } from 'react'
 import type { ArchiveNode, FlatItem } from '../lib/archive'
 import { countFiles, flattenArchive } from '../lib/archive'
+import type { Translator } from '../lib/i18n'
 import { formatBytes } from '../lib/format'
 import {
   ChevronIcon,
@@ -31,6 +32,7 @@ interface SidebarProps {
   searchRef: RefObject<HTMLInputElement | null>
   isDesktop: boolean
   mobileOpen: boolean
+  t: Translator
 }
 
 interface BranchProps {
@@ -43,6 +45,7 @@ interface BranchProps {
   onToggleFolder: (path: string) => void
   onSelect: (item: FlatItem) => void
   onRemoveRoot: (root: ArchiveNode) => void
+  t: Translator
 }
 
 function Branch({
@@ -54,7 +57,8 @@ function Branch({
   flatIndex,
   onToggleFolder,
   onSelect,
-  onRemoveRoot
+  onRemoveRoot,
+  t
 }: BranchProps) {
   const open = filtering || expanded.has(node.path)
   const count = countFiles(node)
@@ -103,8 +107,8 @@ function Branch({
             type="button"
             className="root-remove"
             onClick={() => onRemoveRoot(node)}
-            aria-label={`Remove ${node.name} from the index`}
-            title="Remove from index"
+            aria-label={t('sidebar.removeRootAria', { name: node.name })}
+            title={t('sidebar.removeRootTitle')}
           >
             <CloseIcon size={11} />
           </button>
@@ -124,6 +128,7 @@ function Branch({
               onToggleFolder={onToggleFolder}
               onSelect={onSelect}
               onRemoveRoot={onRemoveRoot}
+              t={t}
             />
           ))}
         </ul>
@@ -151,10 +156,15 @@ export function Sidebar({
   flatIndex,
   searchRef,
   isDesktop,
-  mobileOpen
+  mobileOpen,
+  t
 }: SidebarProps) {
   const filtering = query.trim().length > 0
   const visibleCount = visibleRoots.reduce((total, root) => total + countFiles(root), 0)
+  const tallyTitle =
+    totalFiles === 1
+      ? t('app.archiveCountOne')
+      : t('app.archiveCount', { count: String(totalFiles).padStart(2, '0') })
 
   const submitFilter = () => {
     const first = flattenArchive(visibleRoots)[0]
@@ -169,8 +179,8 @@ export function Sidebar({
           type="button"
           className="rail-button"
           onClick={onCollapse}
-          aria-label="Expand the index"
-          title="Expand the index (⌘B)"
+          aria-label={t('sidebar.expand')}
+          title={t('sidebar.expandTitle')}
         >
           <PanelLeftIcon size={15} />
         </button>
@@ -182,17 +192,17 @@ export function Sidebar({
           type="button"
           className="rail-button rail-import"
           onClick={onImport}
-          aria-label="Import a folder"
-          title="Import a folder (⌘O)"
+          aria-label={t('sidebar.import')}
+          title={t('sidebar.importTitle')}
         >
           <PlusIcon size={16} />
         </button>
-        <div className="rail-tally" title={`${totalFiles} reels in the archive`}>
+        <div className="rail-tally" title={tallyTitle}>
           <span className="rail-tally-number">{String(totalFiles).padStart(2, '0')}</span>
-          <span className="rail-tally-label">REELS</span>
+          <span className="rail-tally-label">{t('sidebar.railReels')}</span>
         </div>
         <div className="rail-foot" aria-hidden="true">
-          INDEX
+          {t('sidebar.railFoot')}
         </div>
       </aside>
     )
@@ -210,15 +220,15 @@ export function Sidebar({
           </span>
           <div className="brand-words">
             <span className="brand-name">Nocturne</span>
-            <span className="brand-caption">A PRIVATE SCREENING ROOM</span>
+            <span className="brand-caption">{t('brand.caption')}</span>
           </div>
         </div>
         <button
           type="button"
           className="ghost-icon collapse-button desktop-only"
           onClick={onCollapse}
-          aria-label="Collapse the index"
-          title="Collapse the index (⌘B)"
+          aria-label={t('sidebar.collapse')}
+          title={t('sidebar.collapseTitle')}
         >
           <PanelLeftIcon size={15} />
         </button>
@@ -226,7 +236,7 @@ export function Sidebar({
           type="button"
           className="ghost-icon close-button mobile-only"
           onClick={onCloseMobile}
-          aria-label="Close the index"
+          aria-label={t('sidebar.close')}
         >
           <CloseIcon size={16} />
         </button>
@@ -242,7 +252,7 @@ export function Sidebar({
           data-testid="import-button"
         >
           <PlusIcon size={13} />
-          <span className="import-label">Import folder</span>
+          <span className="import-label">{t('sidebar.import')}</span>
           {isDesktop && <kbd>⌘O</kbd>}
         </button>
 
@@ -263,8 +273,8 @@ export function Sidebar({
                 event.currentTarget.blur()
               }
             }}
-            placeholder="FILTER THE ARCHIVE"
-            aria-label="Filter the archive"
+            placeholder={t('sidebar.filterPlaceholder')}
+            aria-label={t('sidebar.filterAria')}
             spellCheck={false}
             autoComplete="off"
             data-testid="filter-input"
@@ -274,7 +284,7 @@ export function Sidebar({
               type="button"
               className="filter-clear"
               onClick={() => onQueryChange('')}
-              aria-label="Clear the filter"
+              aria-label={t('sidebar.clearFilter')}
             >
               <CloseIcon size={11} />
             </button>
@@ -283,7 +293,7 @@ export function Sidebar({
       </div>
 
       <div className="tree-head">
-        <span>THE INDEX</span>
+        <span>{t('sidebar.indexHead')}</span>
         <span className="tree-head-rule" aria-hidden="true" />
         <span className="tree-head-count">{String(visibleCount).padStart(2, '0')}</span>
       </div>
@@ -294,16 +304,16 @@ export function Sidebar({
             <span className="tree-empty-mark" aria-hidden="true">
               ∅
             </span>
-            <p>The archive is empty.</p>
-            <span>Import a folder of films to begin the catalog.</span>
+            <p>{t('sidebar.treeEmptyTitle')}</p>
+            <span>{t('sidebar.treeEmptyHint')}</span>
           </div>
         ) : visibleRoots.length === 0 ? (
           <div className="tree-empty">
             <span className="tree-empty-mark" aria-hidden="true">
               ∅
             </span>
-            <p>No reels match “{query}”.</p>
-            <span>Try another title or clear the filter.</span>
+            <p>{t('sidebar.treeNoMatchTitle', { query })}</p>
+            <span>{t('sidebar.treeNoMatchHint')}</span>
           </div>
         ) : (
           <ul className="tree-list">
@@ -319,6 +329,7 @@ export function Sidebar({
                 onToggleFolder={onToggleFolder}
                 onSelect={onSelect}
                 onRemoveRoot={onRemoveRoot}
+                t={t}
               />
             ))}
           </ul>
@@ -327,13 +338,13 @@ export function Sidebar({
 
       <footer className="sidebar-foot">
         <div className="foot-stats">
-          <span>{String(totalFiles).padStart(2, '0')} REELS</span>
+          <span>{t('sidebar.footReels', { count: String(totalFiles).padStart(2, '0') })}</span>
           <span className="foot-sep" aria-hidden="true">
             ·
           </span>
           <span>{formatBytes(totalBytes)}</span>
         </div>
-        <div className="foot-note">LOCAL ONLY — NOTHING LEAVES THIS ROOM</div>
+        <div className="foot-note">{t('sidebar.footPrivacy')}</div>
       </footer>
     </aside>
   )

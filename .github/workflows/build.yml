@@ -64,7 +64,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Nocturne-macOS-${{ matrix.arch }}
-          path: release/**/*.{dmg,zip}
+          path: |
+            release/**/*.dmg
+            release/**/*.zip
           if-no-files-found: error
 
   release:
