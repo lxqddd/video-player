@@ -36,13 +36,9 @@ jobs:
           if-no-files-found: error
 
   package-macos:
-    name: Package macOS (${{ matrix.arch }})
+    name: Package macOS (arm64 + x64)
     needs: verify
     if: github.event_name != 'pull_request'
-    strategy:
-      fail-fast: false
-      matrix:
-        arch: [arm64, x64]
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -56,17 +52,33 @@ jobs:
 
       - run: npm run build
 
-      - name: Package unsigned DMG + ZIP
-        run: npx electron-builder --mac --${{ matrix.arch }} --publish never
+      # Both architectures are built in one job: the account only gets one macOS
+      # runner slot at a time, so a parallel matrix leaves the second job queued
+      # until GitHub cancels it.
+      - name: Package arm64 DMG + ZIP
+        run: npx electron-builder --mac --arm64 --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - name: Package x64 DMG + ZIP
+        run: npx electron-builder --mac --x64 --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Nocturne-macOS-${{ matrix.arch }}
+          name: Nocturne-macOS-arm64
           path: |
-            release/**/*.dmg
-            release/**/*.zip
+            release/**/*arm64*.dmg
+            release/**/*arm64*.zip
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nocturne-macOS-x64
+          path: |
+            release/**/*x64*.dmg
+            release/**/*x64*.zip
           if-no-files-found: error
 
   release:
