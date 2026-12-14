@@ -89,10 +89,14 @@ export async function collectDroppedFiles(dataTransfer: DataTransfer): Promise<F
     if (collected.length > 0) {
       const files: File[] = []
       for (const { file, relativePath } of collected) {
-        Object.defineProperty(file, 'webkitRelativePath', {
-          value: relativePath,
-          configurable: true
-        })
+        try {
+          Object.defineProperty(file, 'webkitRelativePath', {
+            value: relativePath,
+            configurable: true
+          })
+        } catch {
+          // The file still imports as a loose reel if the property cannot be shadowed.
+        }
         files.push(file)
       }
       return files

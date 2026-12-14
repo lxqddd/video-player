@@ -11,7 +11,7 @@ export interface MediaNode {
 export interface NocturneApi {
   platform: string
   isDesktop: true
-  importDirectories: () => Promise<MediaNode[]>
+  importDirectories: () => Promise<MediaNode[] | null>
   scanPaths: (paths: string[]) => Promise<MediaNode[]>
   restoreLibrary: () => Promise<MediaNode[]>
   removeRoot: (rootPath: string) => Promise<void>

@@ -150,7 +150,7 @@ app.whenReady().then(async () => {
     const result = mainWindow
       ? await dialog.showOpenDialog(mainWindow, options)
       : await dialog.showOpenDialog(options)
-    if (result.canceled) return []
+    if (result.canceled) return null
     return registerRoots(result.filePaths)
   })
 

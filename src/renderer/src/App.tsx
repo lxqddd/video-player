@@ -28,6 +28,7 @@ import { HelpIcon, PanelLeftIcon, PlusIcon } from './components/Icons'
 
 const desktopApi = typeof window !== 'undefined' ? window.nocturne : undefined
 const isDesktop = Boolean(desktopApi)
+const initialResumeMap = typeof window !== 'undefined' ? readResumeMap() : {}
 
 interface PlaybackError {
   title: string
@@ -109,7 +110,7 @@ export default function App() {
   const searchRef = useRef<HTMLInputElement>(null)
   const activeRef = useRef<FlatItem | null>(null)
   const rateRef = useRef(rate)
-  const resumeMapRef = useRef<ResumeMap>(readResumeMap())
+  const resumeMapRef = useRef<ResumeMap>(initialResumeMap)
   const pendingAutoplayRef = useRef(false)
   const lastAutoSaveRef = useRef(0)
   const restoreStartedRef = useRef(false)
@@ -307,8 +308,9 @@ export default function App() {
     setMobileOpen(false)
     if (desktopApi) {
       try {
-        const nodes = (await desktopApi.importDirectories()) as MediaNode[]
-        addRoots(normalizeDesktopRoots(nodes ?? []), true)
+        const nodes = (await desktopApi.importDirectories()) as MediaNode[] | null
+        if (nodes === null) return
+        addRoots(normalizeDesktopRoots(nodes), true)
       } catch {
         notify('THE FOLDER COULD NOT BE READ')
       }
@@ -748,6 +750,10 @@ export default function App() {
       depth = Math.max(0, depth - 1)
       if (depth === 0) setDragActive(false)
     }
+    const onDragEnd = () => {
+      depth = 0
+      setDragActive(false)
+    }
     const onDrop = async (event: DragEvent) => {
       if (!hasFiles(event)) return
       event.preventDefault()
@@ -786,11 +792,13 @@ export default function App() {
     window.addEventListener('dragenter', onDragEnter)
     window.addEventListener('dragover', onDragOver)
     window.addEventListener('dragleave', onDragLeave)
+    window.addEventListener('dragend', onDragEnd)
     window.addEventListener('drop', onDrop)
     return () => {
       window.removeEventListener('dragenter', onDragEnter)
       window.removeEventListener('dragover', onDragOver)
       window.removeEventListener('dragleave', onDragLeave)
+      window.removeEventListener('dragend', onDragEnd)
       window.removeEventListener('drop', onDrop)
     }
   }, [addRoots, importWebFiles, notify])

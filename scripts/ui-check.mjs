@@ -159,6 +159,14 @@ try {
   await page.keyboard.press('Meta+b')
   await page.waitForSelector('.brand-name')
 
+  // Space still toggles playback while the play button itself holds focus.
+  await page.locator('[data-testid="play-button"]').focus()
+  await page.keyboard.press('Space')
+  await page.waitForFunction(() => document.querySelector('video')?.paused === false)
+  await page.keyboard.press('Space')
+  await page.waitForFunction(() => document.querySelector('video')?.paused === true)
+  assert(true, 'Space toggles playback while the play button is focused')
+
   // Playback + speed controls.
   await page.click('[data-testid="play-button"]')
   await page.waitForFunction(() => document.querySelector('video')?.paused === false)
