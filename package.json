@@ -1,0 +1,59 @@
+{
+  "name": "nocturne",
+  "version": "1.0.0",
+  "description": "Nocturne — a cinematic local video player with an archival film index. Electron + Vite + React.",
+  "main": "./out/main/index.js",
+  "author": "lxqddd",
+  "license": "MIT",
+  "private": true,
+  "homepage": "https://github.com/lxqddd/video-player#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lxqddd/video-player.git"
+  },
+  "bugs": {
+    "url": "https://github.com/lxqddd/video-player/issues"
+  },
+  "keywords": [
+    "electron",
+    "video-player",
+    "react",
+    "vite",
+    "macos",
+    "pwa",
+    "electron-builder"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "electron-vite dev",
+    "dev:web": "vite --config vite.web.config.mts",
+    "typecheck": "tsc --noEmit",
+    "build": "npm run typecheck && electron-vite build",
+    "build:web": "npm run typecheck && vite build --config vite.web.config.mts",
+    "start": "electron-vite preview",
+    "icons": "node scripts/generate-icons.mjs",
+    "test:ui": "node scripts/ui-check.mjs",
+    "package:mac": "npm run build && node scripts/package-mac.mjs",
+    "package:mac:arm64": "npm run build && node scripts/package-mac.mjs arm64",
+    "package:mac:x64": "npm run build && node scripts/package-mac.mjs x64"
+  },
+  "devDependencies": {
+    "@fontsource-variable/fraunces": "^5.3.2",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "playwright-core": "^1.66.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sharp": "^0.35.6",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.3"
+  }
+}

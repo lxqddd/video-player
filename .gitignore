@@ -1,0 +1,11 @@
+node_modules/
+out/
+dist-web/
+release/
+.cache/
+.claude/
+.DS_Store
+*.log
+*.tsbuildinfo
+
+tests/output/

@@ -1,0 +1,302 @@
+import { createRequire } from 'node:module'
+import { promises as fs } from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { _electron as electron } from 'playwright-core'
+
+const require = createRequire(import.meta.url)
+const electronPath = require('electron')
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const fixtures = path.join(root, 'tests/fixtures/archive')
+const outputDir = path.join(root, 'tests/output')
+
+await fs.mkdir(outputDir, { recursive: true })
+
+const work = await fs.mkdtemp(path.join(os.tmpdir(), 'nocturne-e2e-'))
+const archiveDir = path.join(work, 'archive')
+const outsideDir = path.join(work, 'outside')
+const userDataDir = path.join(work, 'user-data')
+
+await fs.cp(fixtures, archiveDir, { recursive: true })
+await fs.mkdir(outsideDir, { recursive: true })
+await fs.copyFile(
+  path.join(fixtures, 'Shorts', 'Amber Study No. 4.mp4'),
+  path.join(outsideDir, 'private.mp4')
+)
+
+let failures = 0
+
+function assert(condition, message) {
+  if (!condition) throw new Error(`Assertion failed: ${message}`)
+  console.log(`  ok  ${message}`)
+}
+
+async function launch() {
+  const app = await electron.launch({
+    executablePath: electronPath,
+    args: ['.'],
+    cwd: root,
+    env: {
+      ...process.env,
+      NOCTURNE_USER_DATA: userDataDir,
+      ELECTRON_DISABLE_SECURITY_WARNINGS: 'true'
+    }
+  })
+  const page = await app.firstWindow()
+  page.on('pageerror', (error) => {
+    failures += 1
+    console.log(`  !!  renderer pageerror: ${error.message}`)
+  })
+  page.on('console', (message) => {
+    if (message.type() === 'error') {
+      // The allow-list check below deliberately requests a forbidden file; Chromium logs that 403.
+      if (message.text().includes('status of 403')) return
+      failures += 1
+      console.log(`  !!  renderer console error: ${message.text()}`)
+    }
+  })
+  await page.waitForSelector('[data-testid="app"]')
+  return { app, page }
+}
+
+async function waitForVideo(page) {
+  await page.waitForFunction(
+    () => {
+      const video = document.querySelector('video')
+      return Boolean(video && video.readyState >= 2 && Number.isFinite(video.duration) && video.duration > 0)
+    },
+    undefined,
+    { timeout: 12000 }
+  )
+}
+
+async function videoState(page) {
+  return page.evaluate(() => {
+    const video = document.querySelector('video')
+    return video
+      ? {
+          src: video.currentSrc || video.src,
+          paused: video.paused,
+          rate: video.playbackRate,
+          time: video.currentTime,
+          duration: video.duration,
+          width: video.videoWidth,
+          height: video.videoHeight
+        }
+      : null
+  })
+}
+
+try {
+  console.log('\nNocturne — Electron end-to-end check\n')
+
+  let { app, page } = await launch()
+  const viewport = await page.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight }))
+  console.log(`  window: ${viewport.width}×${viewport.height}`)
+
+  assert(
+    (await page.locator('.empty-title').innerText()).includes('The reel is empty.'),
+    'empty state is shown on a fresh profile'
+  )
+  assert(
+    (await page.locator('.sidebar-foot').innerText()).includes('00 REELS'),
+    'archive starts empty'
+  )
+  await page.screenshot({ path: path.join(outputDir, '01-empty.png') })
+
+  // Patch the native open dialog in the main process so the real import IPC path runs headlessly.
+  await app.evaluate(({ dialog }, dirPath) => {
+    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [dirPath] })
+  }, archiveDir)
+
+  await page.click('[data-testid="header-import"]')
+  await page.waitForFunction(
+    () => document.querySelectorAll('[data-testid="file-row"]').length === 3,
+    undefined,
+    { timeout: 10000 }
+  )
+  await waitForVideo(page)
+
+  let state = await videoState(page)
+  assert(state.src.startsWith('vid://media/'), 'desktop playback uses the custom vid:// protocol')
+  assert(state.paused === true, 'first imported reel is cued but not auto-played')
+  assert(Math.abs(state.duration - 8) < 0.2, 'video metadata loads (8s first reel)')
+  assert(state.width === 960 && state.height === 540, 'video frame dimensions are 960×540')
+  assert(
+    (await page.locator('.now-title').innerText()) === 'Nightfall, Reel 02.mp4',
+    'first reel is selected after import'
+  )
+  assert((await page.locator('.tree-root').count()) === 1, 'directory imported as one root')
+  assert(
+    (await page.locator('.folder-main').count()) === 3,
+    'root and nested folders are listed'
+  )
+
+  const stored = JSON.parse(await fs.readFile(path.join(userDataDir, 'library.json'), 'utf8'))
+  assert(stored.roots[0] === archiveDir, 'imported directory is persisted to library.json')
+
+  // Expand / collapse a nested folder.
+  const shorts = page.locator('.folder-main', { hasText: 'Shorts' })
+  await shorts.click()
+  await page.waitForFunction(() => document.querySelectorAll('[data-testid="file-row"]').length === 2)
+  assert((await shorts.getAttribute('aria-expanded')) === 'false', 'folder collapses')
+  await shorts.click()
+  await page.waitForFunction(() => document.querySelectorAll('[data-testid="file-row"]').length === 3)
+  assert((await shorts.getAttribute('aria-expanded')) === 'true', 'folder expands again')
+
+  // Collapse sidebar to rail and back.
+  await page.click('.collapse-button')
+  await page.waitForSelector('.sidebar-rail')
+  assert((await page.locator('.sidebar-rail').count()) === 1, 'sidebar collapses to a rail')
+  await page.click('.sidebar-rail .rail-button')
+  await page.waitForSelector('.brand-name')
+  assert((await page.locator('.brand-name').count()) === 1, 'sidebar expands from the rail')
+
+  await page.keyboard.press('Meta+b')
+  await page.waitForSelector('.sidebar-rail')
+  assert((await page.locator('.sidebar-rail').count()) === 1, '⌘B toggles the index')
+  await page.keyboard.press('Meta+b')
+  await page.waitForSelector('.brand-name')
+
+  // Playback + speed controls.
+  await page.click('[data-testid="play-button"]')
+  await page.waitForFunction(() => document.querySelector('video')?.paused === false)
+  await page.waitForTimeout(500)
+  state = await videoState(page)
+  assert(state.time > 0.2, 'play button starts playback')
+
+  await page.click('[data-testid="rate-button"]')
+  await page.waitForSelector('.speed-menu')
+  await page.click('[data-testid="rate-1.5"]')
+  await page.waitForFunction(() => Math.abs(document.querySelector('video')?.playbackRate - 1.5) < 0.001)
+  assert(true, 'speed menu sets 1.5× playback rate')
+
+  await page.keyboard.press(',')
+  await page.waitForFunction(() => Math.abs(document.querySelector('video')?.playbackRate - 1.25) < 0.001)
+  await page.keyboard.press('.')
+  await page.waitForFunction(() => Math.abs(document.querySelector('video')?.playbackRate - 1.5) < 0.001)
+  assert(true, ', and . nudge the playback rate')
+
+  await page.click('[data-testid="play-button"]')
+  await page.waitForFunction(() => document.querySelector('video')?.paused === true)
+  assert(true, 'play button pauses playback')
+
+  // Seek via scrubber.
+  const scrub = await page.locator('[data-testid="scrub"]').boundingBox()
+  await page.mouse.click(scrub.x + scrub.width * 0.35, scrub.y + scrub.height / 2)
+  await page.waitForTimeout(350)
+  state = await videoState(page)
+  assert(Math.abs(state.time - state.duration * 0.35) < 0.8, 'scrubber seeks to the clicked position')
+
+  // Streaming protocol: range support + allow-list.
+  const rangeResult = await page.evaluate(async (filePath) => {
+    const url = window.nocturne.mediaUrl(filePath)
+    const response = await fetch(url, { headers: { Range: 'bytes=0-1023' } })
+    const body = await response.arrayBuffer()
+    return {
+      status: response.status,
+      contentRange: response.headers.get('content-range'),
+      length: body.byteLength,
+      type: response.headers.get('content-type')
+    }
+  }, path.join(archiveDir, 'Shorts', 'Amber Study No. 4.mp4'))
+  assert(rangeResult.status === 206, 'vid:// answers range requests with 206')
+  assert(rangeResult.length === 1024, 'range response carries exactly the requested bytes')
+  assert(rangeResult.type === 'video/mp4', 'vid:// supplies a video content type')
+  assert(
+    /^bytes 0-1023\/\d+$/.test(rangeResult.contentRange ?? ''),
+    `content-range header is correct (${rangeResult.contentRange})`
+  )
+
+  const outsideResult = await page.evaluate(async (filePath) => {
+    const response = await fetch(window.nocturne.mediaUrl(filePath))
+    return response.status
+  }, path.join(outsideDir, 'private.mp4'))
+  assert(outsideResult === 403, 'vid:// refuses files outside imported folders')
+
+  const scanned = await page.evaluate((dirPath) => window.nocturne.scanPaths([dirPath]), archiveDir)
+  assert(
+    scanned.length === 1 && scanned[0].kind === 'dir' && scanned[0].children.length === 2,
+    'scanPaths returns the nested directory tree'
+  )
+
+  // Compose a presentable player state for the README screenshot.
+  await page.locator('[data-testid="file-row"]', { hasText: 'The Long Goodbye' }).click()
+  await waitForVideo(page)
+  await page.waitForTimeout(450)
+  if (!(await page.evaluate(() => document.querySelector('video')?.paused))) {
+    await page.click('[data-testid="play-button"]')
+  }
+  await page.click('[data-testid="rate-button"]')
+  await page.waitForSelector('.speed-menu')
+  await page.waitForTimeout(320)
+  await page.screenshot({ path: path.join(outputDir, '02-speed-menu.png') })
+  await page.click('[data-testid="rate-1.5"]')
+  const scrub2 = await page.locator('[data-testid="scrub"]').boundingBox()
+  await page.mouse.click(scrub2.x + scrub2.width * 0.42, scrub2.y + scrub2.height / 2)
+  await page.waitForTimeout(2900)
+  state = await videoState(page)
+  assert(state.rate === 1.5, 'selected reel keeps the chosen 1.5× rate')
+  await page.screenshot({ path: path.join(outputDir, '03-player.png') })
+
+  // Keyboard manual.
+  await page.locator('.tool-button').first().click()
+  await page.waitForSelector('.help-modal')
+  await page.waitForTimeout(450)
+  await page.screenshot({ path: path.join(outputDir, '04-help.png') })
+  assert(true, 'keyboard manual opens')
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('.help-modal', { state: 'detached' })
+  assert(true, 'Escape closes the keyboard manual')
+
+  // Resume check: seek into the reel, pause, then relaunch.
+  await page.click('[data-testid="play-button"]')
+  await page.waitForFunction(() => document.querySelector('video')?.paused === false)
+  await page.waitForTimeout(300)
+  const scrub3 = await page.locator('[data-testid="scrub"]').boundingBox()
+  await page.mouse.click(scrub3.x + scrub3.width * 0.5, scrub3.y + scrub3.height / 2)
+  await page.waitForTimeout(250)
+  await page.click('[data-testid="play-button"]')
+  await page.waitForFunction(() => document.querySelector('video')?.paused === true)
+  const beforeClose = await videoState(page)
+  await page.waitForTimeout(200)
+  await app.close()
+
+  console.log('  ..  relaunching to verify restore + resume')
+
+  ;({ app, page } = await launch())
+  await page.waitForFunction(
+    () => document.querySelectorAll('[data-testid="file-row"]').length === 3,
+    undefined,
+    { timeout: 10000 }
+  )
+  await waitForVideo(page)
+  await page.waitForTimeout(400)
+  state = await videoState(page)
+  assert(
+    (await page.locator('.now-title').innerText()) === 'The Long Goodbye.mp4',
+    'last screened reel is restored on relaunch'
+  )
+  assert(state.src.startsWith('vid://media/'), 'restored playback still streams through vid://')
+  assert(state.paused === true, 'restored reel waits paused')
+  assert(
+    Math.abs(state.time - beforeClose.time) < 1.5,
+    `playback resumes from saved position (${beforeClose.time.toFixed(2)}s → ${state.time.toFixed(2)}s)`
+  )
+  await page.screenshot({ path: path.join(outputDir, '05-restored.png') })
+
+  await app.close()
+
+  if (failures > 0) {
+    throw new Error(`${failures} renderer error(s) were logged`)
+  }
+
+  console.log('\nAll Electron checks passed.\n')
+} catch (error) {
+  failures += 1
+  console.error(`\nFAILED: ${error.message}\n`)
+  process.exitCode = 1
+} finally {
+  await fs.rm(work, { recursive: true, force: true }).catch(() => undefined)
+}

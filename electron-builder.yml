@@ -1,0 +1,41 @@
+appId: com.nocturne.player
+productName: Nocturne
+copyright: Copyright © 2026 lxqddd
+artifactName: ${productName}-${version}-${arch}.${ext}
+
+directories:
+  buildResources: build
+  output: release/${version}
+
+files:
+  - out/**/*
+  - package.json
+  - '!**/*.map'
+
+asar: true
+
+mac:
+  category: public.app-category.video
+  icon: build/icon.png
+  identity: null
+  hardenedRuntime: false
+  gatekeeperAssess: false
+  darkModeSupport: true
+  target:
+    - dmg
+    - zip
+
+dmg:
+  title: ${productName} ${version}
+  iconSize: 96
+  window:
+    width: 560
+    height: 360
+  contents:
+    - x: 150
+      y: 176
+      type: file
+    - x: 410
+      y: 176
+      type: link
+      path: /Applications

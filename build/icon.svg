@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <radialGradient id="room" cx="50%" cy="38%" r="72%">
+      <stop offset="0" stop-color="#241809"/>
+      <stop offset="0.55" stop-color="#100c08"/>
+      <stop offset="1" stop-color="#080706"/>
+    </radialGradient>
+    <linearGradient id="moon" x1="0" y1="0" x2="0.25" y2="1">
+      <stop offset="0" stop-color="#ffd28f"/>
+      <stop offset="0.55" stop-color="#e7a13c"/>
+      <stop offset="1" stop-color="#c97f25"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#e7a13c" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#e7a13c" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="226" fill="url(#room)"/>
+  <circle cx="512" cy="470" r="360" fill="url(#halo)"/>
+  <rect x="36" y="36" width="952" height="952" rx="198" fill="none" stroke="#f1e9d9" stroke-opacity="0.16" stroke-width="4"/>
+  <rect x="70" y="70" width="884" height="884" rx="172" fill="none" stroke="#f1e9d9" stroke-opacity="0.06" stroke-width="2"/>
+  <path d="M706 570A266 266 0 1 1 452 274a274 274 0 1 0 254 296Z" fill="url(#moon)"/>
+  <circle cx="714" cy="310" r="19" fill="#f1e9d9" opacity="0.9"/>
+  <g stroke="#f1e9d9" stroke-opacity="0.28" stroke-width="3" stroke-linecap="round">
+    <path d="M168 240h44"/>
+    <path d="M168 264h26"/>
+    <path d="M812 760h44"/>
+    <path d="M838 784h18"/>
+  </g>
+</svg>
