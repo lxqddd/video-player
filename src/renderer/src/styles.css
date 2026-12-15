@@ -8,9 +8,9 @@
   --panel-2: #1b1610;
   --paper: #f1e9d9;
   --paper-strong: #f8f1e3;
-  --paper-dim: rgba(241, 233, 217, 0.72);
-  --paper-mute: rgba(241, 233, 217, 0.52);
-  --paper-faint: rgba(241, 233, 217, 0.32);
+  --paper-dim: rgba(241, 233, 217, 0.84);
+  --paper-mute: rgba(241, 233, 217, 0.68);
+  --paper-faint: rgba(241, 233, 217, 0.46);
   --line: rgba(241, 233, 217, 0.12);
   --line-strong: rgba(241, 233, 217, 0.22);
   --amber: #e7a13c;
@@ -210,8 +210,8 @@ kbd {
 }
 
 .brand-caption {
-  font-size: 8px;
-  letter-spacing: 0.26em;
+  font-size: 9.5px;
+  letter-spacing: 0.22em;
   color: var(--paper-mute);
   white-space: nowrap;
 }
@@ -296,7 +296,7 @@ kbd {
   margin-left: auto;
   padding: 1px 4px;
   border: 1px solid var(--line);
-  font-size: 8px;
+  font-size: 9px;
   color: var(--paper-faint);
   letter-spacing: 0.04em;
 }
@@ -363,8 +363,8 @@ kbd {
   align-items: center;
   gap: 9px;
   padding: 18px 18px 9px;
-  font-size: 8.5px;
-  letter-spacing: 0.24em;
+  font-size: 10px;
+  letter-spacing: 0.22em;
   color: var(--paper-mute);
   animation: rise-in 0.6s var(--ease) 0.14s both;
 }
@@ -490,7 +490,7 @@ kbd {
   flex: none;
   min-width: 16px;
   font-family: var(--mono);
-  font-size: 8.5px;
+  font-size: 9.5px;
   letter-spacing: 0.04em;
   color: var(--paper-faint);
   text-align: right;
@@ -498,12 +498,12 @@ kbd {
 }
 
 .tree-branch .folder-main {
-  color: var(--paper-mute);
-  font-size: 9.5px;
+  color: var(--paper-dim);
+  font-size: 10.5px;
 }
 
 .tree-branch .folder-main:hover {
-  color: var(--paper-dim);
+  color: var(--paper);
 }
 
 .root-remove {
@@ -581,7 +581,7 @@ kbd {
 .file-index {
   flex: none;
   min-width: 22px;
-  font-size: 9px;
+  font-size: 10px;
   letter-spacing: 0.05em;
   color: var(--paper-faint);
   font-variant-numeric: tabular-nums;
@@ -601,10 +601,9 @@ kbd {
 
 .file-size {
   flex: none;
-  font-size: 8.5px;
+  font-size: 9.5px;
   letter-spacing: 0.02em;
   color: var(--paper-faint);
-  opacity: 0.85;
 }
 
 .tree-file.is-active .file-size {
@@ -617,7 +616,7 @@ kbd {
   gap: 8px;
   padding: 30px 18px;
   color: var(--paper-faint);
-  font-size: 9px;
+  font-size: 10px;
   line-height: 1.65;
   letter-spacing: 0.05em;
 }
@@ -644,7 +643,7 @@ kbd {
   max-width: 210px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  font-size: 8px;
+  font-size: 9px;
 }
 
 .sidebar-foot {
@@ -661,7 +660,7 @@ kbd {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 9px;
+  font-size: 10px;
   letter-spacing: 0.14em;
   color: var(--paper-mute);
   text-transform: uppercase;
@@ -672,7 +671,7 @@ kbd {
 }
 
 .foot-note {
-  font-size: 7.5px;
+  font-size: 9px;
   letter-spacing: 0.15em;
   color: var(--paper-faint);
 }
@@ -758,7 +757,7 @@ kbd {
 }
 
 .rail-tally-label {
-  font-size: 6.5px;
+  font-size: 8px;
   letter-spacing: 0.2em;
   color: var(--paper-faint);
 }
@@ -767,7 +766,7 @@ kbd {
   margin-top: 16px;
   writing-mode: vertical-rl;
   transform: rotate(180deg);
-  font-size: 7px;
+  font-size: 8.5px;
   letter-spacing: 0.24em;
   color: var(--paper-faint);
 }
@@ -808,8 +807,8 @@ kbd {
   align-items: center;
   gap: 8px;
   margin: 0 0 7px;
-  font-size: 8.5px;
-  letter-spacing: 0.26em;
+  font-size: 9.5px;
+  letter-spacing: 0.22em;
   color: var(--paper-mute);
 }
 
@@ -840,7 +839,7 @@ kbd {
   align-self: center;
   padding: 2px 5px 1px;
   border: 1px solid rgba(231, 161, 60, 0.32);
-  font-size: 7.5px;
+  font-size: 9px;
   letter-spacing: 0.12em;
   color: var(--amber);
 }
@@ -848,8 +847,8 @@ kbd {
 .now-path {
   margin: 6px 0 0;
   overflow: hidden;
-  font-size: 8.5px;
-  letter-spacing: 0.14em;
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
   color: var(--paper-faint);
   text-transform: uppercase;
   white-space: nowrap;
@@ -881,7 +880,7 @@ kbd {
   border-radius: 1px;
   background: transparent;
   color: var(--paper-faint);
-  font-size: 9px;
+  font-size: 10px;
   letter-spacing: 0.14em;
   line-height: 1;
   cursor: pointer;
@@ -913,8 +912,8 @@ kbd {
   border-radius: 2px;
   background: rgba(0, 0, 0, 0.16);
   color: var(--paper-mute);
-  font-size: 9px;
-  letter-spacing: 0.18em;
+  font-size: 10px;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   cursor: pointer;
   transition:
@@ -1098,8 +1097,8 @@ kbd {
   align-items: center;
   gap: 8px;
   margin: 0 0 22px;
-  font-size: 8px;
-  letter-spacing: 0.3em;
+  font-size: 9.5px;
+  letter-spacing: 0.24em;
   color: var(--paper-mute);
   animation: rise-in 0.7s var(--ease) 0.08s both;
 }
@@ -1125,7 +1124,7 @@ kbd {
 .empty-copy {
   max-width: 460px;
   margin: 18px auto 0;
-  font-size: 11px;
+  font-size: 12.5px;
   line-height: 1.85;
   letter-spacing: 0.045em;
   color: var(--paper-mute);
@@ -1142,7 +1141,7 @@ kbd {
   border-radius: 2px;
   background: var(--amber-wash);
   color: var(--amber-bright);
-  font-size: 9px;
+  font-size: 10px;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   cursor: pointer;
@@ -1164,7 +1163,7 @@ kbd {
 .empty-cta kbd {
   padding: 1px 4px;
   border: 1px solid rgba(231, 161, 60, 0.35);
-  font-size: 8px;
+  font-size: 9px;
   color: inherit;
 }
 
@@ -1174,8 +1173,8 @@ kbd {
 
 .empty-hint {
   margin: 24px 0 0;
-  font-size: 7.5px;
-  letter-spacing: 0.22em;
+  font-size: 9px;
+  letter-spacing: 0.18em;
   color: var(--paper-faint);
   animation: rise-in 0.8s var(--ease) 0.44s both;
 }
@@ -1192,8 +1191,8 @@ kbd {
   border: 1px solid var(--line);
   background: rgba(5, 4, 3, 0.6);
   color: var(--paper-mute);
-  font-size: 7.5px;
-  letter-spacing: 0.24em;
+  font-size: 9.5px;
+  letter-spacing: 0.2em;
   backdrop-filter: blur(6px);
 }
 
@@ -1221,8 +1220,8 @@ kbd {
 }
 
 .error-kicker {
-  font-size: 8px;
-  letter-spacing: 0.3em;
+  font-size: 9.5px;
+  letter-spacing: 0.24em;
   color: var(--amber);
 }
 
@@ -1239,7 +1238,7 @@ kbd {
 .screen-error p {
   max-width: 440px;
   margin: 14px 0 0;
-  font-size: 10px;
+  font-size: 11.5px;
   line-height: 1.8;
   letter-spacing: 0.04em;
   color: var(--paper-mute);
@@ -1259,7 +1258,7 @@ kbd {
   border-radius: 2px;
   background: var(--amber-wash);
   color: var(--amber-bright);
-  font-size: 8.5px;
+  font-size: 9.5px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   cursor: pointer;
@@ -1274,7 +1273,7 @@ kbd {
 }
 
 .error-file {
-  font-size: 7.5px;
+  font-size: 9px;
   letter-spacing: 0.12em;
   color: var(--paper-faint);
 }
@@ -1307,8 +1306,8 @@ kbd {
   border: 1px solid var(--line-strong);
   background: rgba(8, 7, 5, 0.84);
   color: var(--paper);
-  font-size: 8px;
-  letter-spacing: 0.2em;
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
   white-space: nowrap;
   transform: translateX(-50%);
   backdrop-filter: blur(8px);
@@ -1361,8 +1360,8 @@ kbd {
 
 .deck-kicker {
   flex: none;
-  font-size: 8px;
-  letter-spacing: 0.2em;
+  font-size: 9.5px;
+  letter-spacing: 0.18em;
   color: var(--amber);
 }
 
@@ -1380,7 +1379,7 @@ kbd {
 
 .deck-specs {
   flex: none;
-  font-size: 8px;
+  font-size: 9px;
   letter-spacing: 0.15em;
   color: var(--paper-faint);
   text-transform: uppercase;
@@ -1498,7 +1497,7 @@ kbd {
   border: 1px solid var(--line-strong);
   background: rgba(8, 7, 5, 0.94);
   color: var(--paper);
-  font-size: 8.5px;
+  font-size: 9.5px;
   letter-spacing: 0.08em;
   white-space: nowrap;
   transform: translateX(-50%);
@@ -1562,7 +1561,7 @@ kbd {
 }
 
 .skip-label {
-  font-size: 7px;
+  font-size: 8px;
   letter-spacing: 0.04em;
   line-height: 1;
 }
@@ -1668,8 +1667,8 @@ kbd {
 
 .autoplay-label {
   padding-top: 1px;
-  font-size: 7.5px;
-  letter-spacing: 0.2em;
+  font-size: 9px;
+  letter-spacing: 0.16em;
   line-height: 1;
 }
 
@@ -1702,8 +1701,8 @@ kbd {
 }
 
 .rate-micro {
-  font-size: 7.5px;
-  letter-spacing: 0.2em;
+  font-size: 9px;
+  letter-spacing: 0.16em;
   color: var(--paper-faint);
 }
 
@@ -1801,8 +1800,8 @@ kbd {
   display: flex;
   flex-wrap: wrap;
   gap: 15px;
-  font-size: 7.5px;
-  letter-spacing: 0.14em;
+  font-size: 9px;
+  letter-spacing: 0.12em;
   color: var(--paper-faint);
 }
 
@@ -1815,17 +1814,16 @@ kbd {
 .deck-hints kbd {
   padding: 1px 3px;
   border: 1px solid var(--line);
-  font-size: 6.5px;
+  font-size: 8px;
   letter-spacing: 0.06em;
   color: var(--paper-mute);
 }
 
 .deck-motto {
   flex: none;
-  font-size: 6.5px;
-  letter-spacing: 0.2em;
+  font-size: 8.5px;
+  letter-spacing: 0.16em;
   color: var(--paper-faint);
-  opacity: 0.8;
 }
 
 /* ---------- speed menu ---------- */
@@ -1866,8 +1864,8 @@ kbd {
   gap: 8px;
   margin-bottom: 10px;
   padding-top: 4px;
-  font-size: 7px;
-  letter-spacing: 0.18em;
+  font-size: 9px;
+  letter-spacing: 0.16em;
   color: var(--paper-mute);
 }
 
@@ -1935,8 +1933,8 @@ kbd {
   margin-top: 10px;
   padding-top: 8px;
   border-top: 1px solid var(--line);
-  font-size: 6.5px;
-  letter-spacing: 0.12em;
+  font-size: 8.5px;
+  letter-spacing: 0.1em;
   color: var(--paper-faint);
 }
 
@@ -1989,8 +1987,8 @@ kbd {
 }
 
 .help-kicker {
-  font-size: 8px;
-  letter-spacing: 0.26em;
+  font-size: 9.5px;
+  letter-spacing: 0.22em;
   color: var(--amber);
 }
 
@@ -2019,9 +2017,9 @@ kbd {
   margin: 0 0 12px;
   padding-bottom: 8px;
   border-bottom: 1px solid var(--line);
-  font-size: 8.5px;
+  font-size: 10px;
   font-weight: 500;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.18em;
   color: var(--paper-dim);
 }
 
@@ -2044,7 +2042,7 @@ kbd {
 
 .help-row dd {
   margin: 0;
-  font-size: 9px;
+  font-size: 10.5px;
   line-height: 1.5;
   letter-spacing: 0.04em;
   color: var(--paper-mute);
@@ -2067,14 +2065,14 @@ kbd {
   padding: 2px 6px;
   border: 1px solid var(--line-strong);
   background: rgba(241, 233, 217, 0.03);
-  font-size: 8px;
+  font-size: 9.5px;
   letter-spacing: 0.05em;
   color: var(--paper);
 }
 
 .key-separator,
 .key-plus {
-  font-size: 7px;
+  font-size: 8.5px;
   color: var(--paper-faint);
 }
 
@@ -2086,8 +2084,8 @@ kbd {
   margin-top: 26px;
   padding-top: 12px;
   border-top: 1px solid var(--line);
-  font-size: 6.5px;
-  letter-spacing: 0.14em;
+  font-size: 9px;
+  letter-spacing: 0.1em;
   color: var(--paper-faint);
 }
 
@@ -2122,8 +2120,8 @@ kbd {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 8.5px;
-  letter-spacing: 0.28em;
+  font-size: 10px;
+  letter-spacing: 0.24em;
   color: var(--amber);
 }
 
@@ -2142,7 +2140,7 @@ kbd {
 }
 
 .drop-sub {
-  font-size: 8px;
+  font-size: 9.5px;
   letter-spacing: 0.22em;
   color: var(--paper-mute);
 }
@@ -2475,7 +2473,7 @@ kbd {
 
   .timecode {
     min-width: 34px;
-    font-size: 9px;
+    font-size: 10px;
   }
 
   .scrub-row {
@@ -2508,7 +2506,7 @@ kbd {
 
   .empty-copy {
     max-width: 300px;
-    font-size: 9.5px;
+    font-size: 11px;
   }
 
   .empty-hint {
@@ -2637,8 +2635,8 @@ html[lang='zh-CN'] .speed-state,
 html[lang='zh-CN'] .folder-count,
 html[lang='zh-CN'] .file-size,
 html[lang='zh-CN'] .deck-index {
-  font-size: 9px;
-  letter-spacing: 0.08em;
+  font-size: 10px;
+  letter-spacing: 0.06em;
 }
 
 html[lang='zh-CN'] .sidebar-foot,
@@ -2664,21 +2662,21 @@ html[lang='zh-CN'] .keycap-alternative {
 }
 
 html[lang='zh-CN'] .foot-stats {
-  font-size: 9.5px;
-  letter-spacing: 0.08em;
+  font-size: 10px;
+  letter-spacing: 0.06em;
 }
 
 html[lang='zh-CN'] .foot-note,
 html[lang='zh-CN'] .help-foot {
-  font-size: 8.5px;
-  letter-spacing: 0.06em;
+  font-size: 9.5px;
+  letter-spacing: 0.05em;
 }
 
 html[lang='zh-CN'] .deck-hints {
-  font-size: 8.5px;
+  font-size: 9.5px;
   letter-spacing: 0.04em;
 }
 
 html[lang='zh-CN'] .deck-hints kbd {
-  font-size: 7.5px;
+  font-size: 8px;
 }
