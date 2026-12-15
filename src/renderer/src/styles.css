@@ -1678,7 +1678,7 @@ kbd {
 
 .rate-button {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
   height: 34px;
   padding: 0 12px;
@@ -1702,6 +1702,7 @@ kbd {
 
 .rate-micro {
   font-size: 9px;
+  line-height: 1;
   letter-spacing: 0.16em;
   color: var(--paper-faint);
 }

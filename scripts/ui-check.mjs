@@ -190,6 +190,21 @@ try {
   await page.waitForFunction(() => Math.abs(document.querySelector('video')?.playbackRate - 1.5) < 0.001)
   assert(true, ', and . nudge the playback rate')
 
+  const rateAlign = await page.evaluate(() => {
+    const center = (rect) => (rect.top + rect.bottom) / 2
+    const button = document.querySelector('[data-testid="rate-button"]').getBoundingClientRect()
+    const micro = document.querySelector('.rate-micro').getBoundingClientRect()
+    const figure = document.querySelector('.rate-figure').getBoundingClientRect()
+    return {
+      micro: Math.abs(center(micro) - center(button)),
+      figure: Math.abs(center(figure) - center(button))
+    }
+  })
+  assert(
+    rateAlign.micro < 1.5 && rateAlign.figure < 1.5,
+    `RATE label and figure are vertically centered in the button (Δ ${rateAlign.micro.toFixed(2)}px / ${rateAlign.figure.toFixed(2)}px)`
+  )
+
   await page.click('[data-testid="play-button"]')
   await page.waitForFunction(() => document.querySelector('video')?.paused === true)
   assert(true, 'play button pauses playback')
