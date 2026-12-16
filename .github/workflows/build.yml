@@ -43,7 +43,7 @@ jobs:
     name: Package macOS (arm64 + x64)
     needs: verify
     if: github.event_name != 'pull_request'
-    runs-on: macos-latest
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
 

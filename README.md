@@ -99,7 +99,7 @@ npm run test:ui
 GitHub Actions 工作流位于 [`.github/workflows/build.yml`](.github/workflows/build.yml)：
 
 1. **verify**（Ubuntu）：`npm ci` → 类型检查 → 构建 `dist-web`（iOS 可用的 PWA）并上传为 `nocturne-web-pwa`；Pull Request 只运行到此为止。
-2. **package-macos**（`macos-latest`）：在同一个作业里依次构建应用并用 electron-builder 生成 arm64 与 x64 的未签名 DMG / ZIP（顺序执行可避开 macOS 并发 runner 排队超时），分别上传为 `Nocturne-macOS-arm64`、`Nocturne-macOS-x64`。
+2. **package-macos**（`macos-15`）：在同一个作业里依次构建应用并用 electron-builder 生成 arm64 与 x64 的未签名 DMG / ZIP（顺序执行可避开 macOS 并发 runner 排队超时），分别上传为 `Nocturne-macOS-arm64`、`Nocturne-macOS-x64`。
 3. **release**（推送到 `main` 或手动触发）：汇总两个架构的安装包并把 Web PWA 压缩为 `nocturne-web-pwa.zip`，创建或更新 `v<version>` 的 GitHub Release（含 `Nocturne-<version>-arm64/x64.dmg/.zip` 与 `nocturne-web-pwa.zip`），随后通过 GitHub API 删除本次运行的全部 Artifacts。
 
 本地打包与 CI 等价：
