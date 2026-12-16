@@ -1803,7 +1803,7 @@ kbd {
   gap: 15px;
   font-size: 9px;
   letter-spacing: 0.12em;
-  color: var(--paper-faint);
+  color: var(--paper-dim);
 }
 
 .hint-pair {
@@ -1813,18 +1813,20 @@ kbd {
 }
 
 .deck-hints kbd {
-  padding: 1px 3px;
-  border: 1px solid var(--line);
+  padding: 1px 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  background: rgba(241, 233, 217, 0.06);
   font-size: 8px;
   letter-spacing: 0.06em;
-  color: var(--paper-mute);
+  color: var(--paper);
 }
 
 .deck-motto {
   flex: none;
   font-size: 8.5px;
   letter-spacing: 0.16em;
-  color: var(--paper-faint);
+  color: var(--paper-mute);
 }
 
 /* ---------- speed menu ---------- */
