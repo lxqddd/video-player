@@ -227,7 +227,7 @@ export function Deck({
             aria-label={t('deck.prev')}
             title={t('deck.prevTitle')}
           >
-            <SkipBackIcon size={15} />
+            <SkipBackIcon size={20} />
           </button>
           <button
             type="button"
@@ -237,7 +237,7 @@ export function Deck({
             aria-label={t('deck.back10')}
             title={t('deck.back10Title')}
           >
-            <RewindIcon size={13} />
+            <RewindIcon size={17} />
             <span className="skip-label">10</span>
           </button>
           <button
@@ -260,7 +260,7 @@ export function Deck({
             aria-label={t('deck.forward10')}
             title={t('deck.forward10Title')}
           >
-            <ForwardIcon size={13} />
+            <ForwardIcon size={17} />
             <span className="skip-label">10</span>
           </button>
           <button
@@ -271,7 +271,7 @@ export function Deck({
             aria-label={t('deck.next')}
             title={t('deck.nextTitle')}
           >
-            <SkipForwardIcon size={15} />
+            <SkipForwardIcon size={20} />
           </button>
         </div>
 
