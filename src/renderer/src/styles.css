@@ -186,9 +186,8 @@ kbd {
 
 .brand-mark {
   display: flex;
-  color: var(--amber);
+  align-items: center;
   filter: drop-shadow(0 0 10px rgba(231, 161, 60, 0.35));
-  padding-top: 3px;
 }
 
 .brand-words {

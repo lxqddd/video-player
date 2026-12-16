@@ -39,11 +39,41 @@ function Solid({ size = 18, children, ...props }: IconProps & { children: ReactN
   )
 }
 
-export function CrescentIcon({ size = 18, ...props }: IconProps) {
+export function BrandMark({ size = 24, ...props }: IconProps) {
   return (
-    <Solid size={size} {...props}>
-      <path d="M20.6 14.7A8.6 8.6 0 0 1 9.3 3.4a8.6 8.6 0 1 0 11.3 11.3Z" />
-    </Solid>
+    <svg
+      width={size}
+      height={size}
+      viewBox="11 10 42 42"
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+      {...props}
+    >
+      <defs>
+        <mask id="brand-mark-bite">
+          <rect width="64" height="64" fill="#fff" />
+          <circle cx="37.4" cy="29.4" r="14" fill="#000" />
+        </mask>
+        <linearGradient id="brand-mark-moon" x1="6" y1="8" x2="48" y2="56" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#ffd896" />
+          <stop offset="0.5" stopColor="#efa842" />
+          <stop offset="1" stopColor="#bd7420" />
+        </linearGradient>
+      </defs>
+      <circle cx="32" cy="31.1" r="17.9" fill="url(#brand-mark-moon)" mask="url(#brand-mark-bite)" />
+      <path
+        d="M34.4 25.9 42.3 30l-7.9 4.1Z"
+        fill="var(--paper-strong)"
+        stroke="var(--paper-strong)"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M47.5 16.9c.25 1.5.8 2.05 2.3 2.3-1.5.25-2.05.8-2.3 2.3-.25-1.5-.8-2.05-2.3-2.3 1.5-.25 2.05-.8 2.3-2.3Z"
+        fill="#f6efe2"
+      />
+    </svg>
   )
 }
 

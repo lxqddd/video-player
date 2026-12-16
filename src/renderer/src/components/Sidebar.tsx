@@ -6,7 +6,7 @@ import { formatBytes } from '../lib/format'
 import {
   ChevronIcon,
   CloseIcon,
-  CrescentIcon,
+  BrandMark,
   PanelLeftIcon,
   PlusIcon,
   SearchIcon
@@ -185,7 +185,7 @@ export function Sidebar({
           <PanelLeftIcon size={15} />
         </button>
         <div className="rail-mark" aria-hidden="true">
-          <CrescentIcon size={18} />
+          <BrandMark size={25} />
           <span className="rail-word">NOCTURNE</span>
         </div>
         <button
@@ -216,7 +216,7 @@ export function Sidebar({
       <header className="sidebar-head drag-region">
         <div className="brand">
           <span className="brand-mark">
-            <CrescentIcon size={19} />
+            <BrandMark size={30} />
           </span>
           <div className="brand-words">
             <span className="brand-name">Nocturne</span>

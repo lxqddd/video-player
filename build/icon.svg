@@ -1,30 +1,52 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
   <defs>
-    <radialGradient id="room" cx="50%" cy="38%" r="72%">
-      <stop offset="0" stop-color="#241809"/>
-      <stop offset="0.55" stop-color="#100c08"/>
+    <radialGradient id="room" cx="50%" cy="36%" r="78%">
+      <stop offset="0" stop-color="#2d1e0c"/>
+      <stop offset="0.5" stop-color="#130e09"/>
       <stop offset="1" stop-color="#080706"/>
     </radialGradient>
-    <linearGradient id="moon" x1="0" y1="0" x2="0.25" y2="1">
-      <stop offset="0" stop-color="#ffd28f"/>
-      <stop offset="0.55" stop-color="#e7a13c"/>
-      <stop offset="1" stop-color="#c97f25"/>
+    <linearGradient id="moon" x1="0.05" y1="0.1" x2="0.8" y2="0.95">
+      <stop offset="0" stop-color="#ffd896"/>
+      <stop offset="0.45" stop-color="#efa842"/>
+      <stop offset="1" stop-color="#bd7420"/>
+    </linearGradient>
+    <linearGradient id="play" x1="0" y1="0" x2="0.7" y2="1">
+      <stop offset="0" stop-color="#fffaf0"/>
+      <stop offset="1" stop-color="#dcd0b8"/>
     </linearGradient>
     <radialGradient id="halo" cx="50%" cy="50%" r="50%">
-      <stop offset="0" stop-color="#e7a13c" stop-opacity="0.22"/>
+      <stop offset="0" stop-color="#e7a13c" stop-opacity="0.36"/>
       <stop offset="1" stop-color="#e7a13c" stop-opacity="0"/>
     </radialGradient>
+    <mask id="moon-cut">
+      <rect width="1024" height="1024" fill="#fff"/>
+      <circle cx="598" cy="470" r="224" fill="#000"/>
+      <g fill="#000">
+        <rect x="-22" y="-13" width="44" height="26" rx="11" transform="translate(391.3 676.9) rotate(214)"/>
+        <rect x="-22" y="-13" width="44" height="26" rx="11" transform="translate(335.3 612.8) rotate(237)"/>
+        <rect x="-22" y="-13" width="44" height="26" rx="11" transform="translate(305.1 534.5) rotate(260)"/>
+        <rect x="-22" y="-13" width="44" height="26" rx="11" transform="translate(303.7 449.9) rotate(283)"/>
+        <rect x="-22" y="-13" width="44" height="26" rx="11" transform="translate(332.2 367.3) rotate(306)"/>
+      </g>
+    </mask>
   </defs>
+
   <rect width="1024" height="1024" rx="226" fill="url(#room)"/>
-  <circle cx="512" cy="470" r="360" fill="url(#halo)"/>
-  <rect x="36" y="36" width="952" height="952" rx="198" fill="none" stroke="#f1e9d9" stroke-opacity="0.16" stroke-width="4"/>
-  <rect x="70" y="70" width="884" height="884" rx="172" fill="none" stroke="#f1e9d9" stroke-opacity="0.06" stroke-width="2"/>
-  <path d="M706 570A266 266 0 1 1 452 274a274 274 0 1 0 254 296Z" fill="url(#moon)"/>
-  <circle cx="714" cy="310" r="19" fill="#f1e9d9" opacity="0.9"/>
-  <g stroke="#f1e9d9" stroke-opacity="0.28" stroke-width="3" stroke-linecap="round">
-    <path d="M168 240h44"/>
-    <path d="M168 264h26"/>
-    <path d="M812 760h44"/>
-    <path d="M838 784h18"/>
-  </g>
+  <circle cx="512" cy="480" r="400" fill="url(#halo)"/>
+  <rect x="40" y="40" width="944" height="944" rx="196" fill="none" stroke="#f1e9d9" stroke-opacity="0.15" stroke-width="4"/>
+
+  <circle cx="512" cy="498" r="286" fill="url(#moon)" mask="url(#moon-cut)"/>
+
+  <path
+    d="M 550 414 L 676 480 L 550 546 Z"
+    fill="url(#play)"
+    stroke="url(#play)"
+    stroke-width="26"
+    stroke-linejoin="round"
+  />
+
+  <path
+    d="M 760 270 C 764 294 773 303 797 306 C 773 309 764 318 760 342 C 756 318 747 309 723 306 C 747 303 756 294 760 270 Z"
+    fill="#f6efe2"
+  />
 </svg>
