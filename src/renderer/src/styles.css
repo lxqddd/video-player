@@ -1529,7 +1529,7 @@ kbd {
   border: 1px solid transparent;
   border-radius: 50%;
   background: transparent;
-  color: var(--paper-mute);
+  color: var(--paper-dim);
   cursor: pointer;
   transition:
     color 0.2s ease,
@@ -1544,12 +1544,12 @@ kbd {
 }
 
 .transport-button:disabled {
-  opacity: 0.3;
+  opacity: 0.5;
   cursor: default;
 }
 
 .nav-button {
-  color: var(--paper-faint);
+  color: var(--paper-dim);
 }
 
 .skip-button {
@@ -1561,7 +1561,7 @@ kbd {
 }
 
 .skip-label {
-  font-size: 8px;
+  font-size: 8.5px;
   letter-spacing: 0.04em;
   line-height: 1;
 }
@@ -1608,7 +1608,7 @@ kbd {
 }
 
 .play-button:disabled {
-  opacity: 0.35;
+  opacity: 0.5;
   cursor: default;
 }
 
