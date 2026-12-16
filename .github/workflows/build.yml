@@ -120,11 +120,12 @@ jobs:
           generate_release_notes: true
           make_latest: true
           overwrite_files: true
+          fail_on_unmatched_files: true
           files: |
-            artifacts/Nocturne-macOS-arm64/*.dmg
-            artifacts/Nocturne-macOS-arm64/*.zip
-            artifacts/Nocturne-macOS-x64/*.dmg
-            artifacts/Nocturne-macOS-x64/*.zip
+            artifacts/Nocturne-macOS-arm64/**/*.dmg
+            artifacts/Nocturne-macOS-arm64/**/*.zip
+            artifacts/Nocturne-macOS-x64/**/*.dmg
+            artifacts/Nocturne-macOS-x64/**/*.zip
             nocturne-web-pwa.zip
 
       - name: Delete workflow artifacts
