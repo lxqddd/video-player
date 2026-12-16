@@ -250,7 +250,7 @@ export function Deck({
             data-testid="play-button"
           >
             <span className="play-ring" aria-hidden="true" />
-            {isPlaying ? <PauseIcon size={19} /> : <PlayIcon size={19} />}
+            {isPlaying ? <PauseIcon size={16} /> : <PlayIcon size={16} />}
           </button>
           <button
             type="button"

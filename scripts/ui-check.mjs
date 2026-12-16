@@ -1,5 +1,6 @@
 import { createRequire } from 'node:module'
 import { promises as fs } from 'node:fs'
+import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -25,6 +26,45 @@ await fs.copyFile(
   path.join(outsideDir, 'private.mp4')
 )
 
+const appVersion = JSON.parse(await fs.readFile(path.join(root, 'package.json'), 'utf8')).version
+
+// Local GitHub Releases stand-in so update checks are deterministic inside the E2E run.
+let updateFeedMode = 'available'
+const fakeReleaseAssets = [
+  ['Nocturne-9.9.9-arm64.dmg', 124297986],
+  ['Nocturne-9.9.9-arm64.zip', 118973008],
+  ['Nocturne-9.9.9-x64.dmg', 125000000],
+  ['Nocturne-9.9.9-x64.zip', 119000000],
+  ['nocturne-web-pwa.zip', 1048576]
+]
+const updateServer = http.createServer((request, response) => {
+  if (updateFeedMode === 'missing') {
+    response.writeHead(404, { 'content-type': 'application/json' })
+    response.end('{"message":"Not Found"}')
+    return
+  }
+  const version = updateFeedMode === 'same' ? appVersion : '9.9.9'
+  const assets = fakeReleaseAssets.map(([name, size]) => ({
+    name: name.replaceAll('9.9.9', version),
+    size,
+    browser_download_url: `https://github.com/lxqddd/video-player/releases/download/v${version}/${name.replaceAll('9.9.9', version)}`
+  }))
+  response.writeHead(200, { 'content-type': 'application/json' })
+  response.end(
+    JSON.stringify({
+      tag_name: `v${version}`,
+      name: `Nocturne v${version}`,
+      body: `## What's changed\n\n* Faster reel switching\n* New \`check for updates\` dispatch\n\n**Full Changelog**: https://github.com/lxqddd/video-player/compare/v${appVersion}...v${version}`,
+      html_url: `https://github.com/lxqddd/video-player/releases/tag/v${version}`,
+      published_at: '2026-12-16T08:00:00Z',
+      assets
+    })
+  )
+})
+await new Promise((resolve) => updateServer.listen(0, '127.0.0.1', resolve))
+const updateFeedUrl = `http://127.0.0.1:${updateServer.address().port}/releases/latest`
+
+let launchedApp = null
 let failures = 0
 
 function assert(condition, message) {
@@ -40,6 +80,7 @@ async function launch() {
     env: {
       ...process.env,
       NOCTURNE_USER_DATA: userDataDir,
+      NOCTURNE_UPDATE_FEED: updateFeedUrl,
       ELECTRON_DISABLE_SECURITY_WARNINGS: 'true'
     }
   })
@@ -92,6 +133,7 @@ try {
   console.log('\nNocturne — Electron end-to-end check\n')
 
   let { app, page } = await launch()
+  launchedApp = app
   const viewport = await page.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight }))
   console.log(`  window: ${viewport.width}×${viewport.height}`)
 
@@ -364,7 +406,25 @@ try {
   await page.waitForTimeout(350)
   await page.screenshot({ path: path.join(outputDir, '07-i18n-zh.png') })
 
-  await page.locator('.tool-button').first().click()
+  // Update dispatch in Chinese.
+  updateFeedMode = 'available'
+  await page.click('[data-testid="updates-button"]')
+  await page.waitForSelector('[data-testid="updates-body"][data-status="available"]')
+  assert(
+    (await page.locator('[data-testid="updates-title"]').innerText()).includes('新一版片源'),
+    'update dispatch is translated'
+  )
+  assert(
+    (await page.locator('[data-testid="update-primary"]').innerText()).includes('下载 macOS 安装包'),
+    'update download button is translated'
+  )
+  await page.waitForTimeout(380)
+  await page.screenshot({ path: path.join(outputDir, '09-updates-zh.png') })
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('.update-modal', { state: 'detached' })
+  assert(true, 'Escape closes the Chinese update dispatch')
+
+  await page.locator('[data-testid="help-button"]').click()
   await page.waitForSelector('.help-modal')
   assert(
     (await page.locator('.help-title').innerText()).includes('放映室手册'),
@@ -381,7 +441,7 @@ try {
   assert((await page.locator('.rate-micro').innerText()).trim() === 'RATE', 'interface switches back to English')
 
   // Keyboard manual.
-  await page.locator('.tool-button').first().click()
+  await page.locator('[data-testid="help-button"]').click()
   await page.waitForSelector('.help-modal')
   await page.waitForTimeout(450)
   await page.screenshot({ path: path.join(outputDir, '04-help.png') })
@@ -389,6 +449,65 @@ try {
   await page.keyboard.press('Escape')
   await page.waitForSelector('.help-modal', { state: 'detached' })
   assert(true, 'Escape closes the keyboard manual')
+
+  // Check for updates against the mocked release feed.
+  updateFeedMode = 'available'
+  await page.click('[data-testid="updates-button"]')
+  await page.waitForSelector('.update-modal')
+  await page.waitForSelector('[data-testid="updates-body"][data-status="available"]')
+  assert(
+    (await page.locator('[data-testid="updates-title"]').innerText()).includes('newer print'),
+    'update check reports an available release'
+  )
+  assert(
+    (await page.locator('[data-testid="update-latest"]').innerText()).trim() === 'v9.9.9',
+    'latest version comes from the release feed'
+  )
+  assert(
+    (await page.locator('[data-testid="update-versions"]').innerText()).includes(`v${appVersion}`),
+    'current app version is shown beside the new version'
+  )
+  assert(
+    (await page.locator('[data-testid="update-notes"]').innerText()).includes('Faster reel switching'),
+    'release notes render as clean text'
+  )
+  const archName =
+    process.arch === 'arm64' ? 'Apple Silicon' : process.arch === 'x64' ? 'Intel' : process.arch
+  const primaryLabel = (await page.locator('[data-testid="update-primary"]').innerText()).trim()
+  assert(
+    primaryLabel.includes('Download for macOS') && primaryLabel.includes(archName),
+    `recommended download matches this Mac (${primaryLabel})`
+  )
+  await page.waitForTimeout(380)
+  await page.screenshot({ path: path.join(outputDir, '10-updates.png') })
+
+  const blockedExternal = await page.evaluate(() =>
+    window.nocturne.openExternal('https://example.com/')
+  )
+  assert(blockedExternal === false, 'external links outside the project repository are refused')
+
+  updateFeedMode = 'same'
+  await page.click('[data-testid="update-recheck"]')
+  await page.waitForSelector('[data-testid="updates-body"][data-status="up-to-date"]')
+  assert(
+    (await page.locator('[data-testid="updates-title"]').innerText()).includes('latest print'),
+    'an equal release is reported as up to date'
+  )
+  assert(
+    (await page.locator('[data-testid="update-primary"]').count()) === 0,
+    'no download is offered when already up to date'
+  )
+  await page.waitForTimeout(380)
+  await page.screenshot({ path: path.join(outputDir, '11-updates-latest.png') })
+
+  updateFeedMode = 'missing'
+  await page.click('[data-testid="update-recheck"]')
+  await page.waitForSelector('[data-testid="updates-body"][data-status="no-release"]')
+  assert(true, 'a repository without releases shows the no-release note')
+
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('.update-modal', { state: 'detached' })
+  assert(true, 'Escape closes the update dispatch')
 
   // Resume check: seek into the reel, pause, then relaunch.
   await page.click('[data-testid="rate-button"]')
@@ -417,6 +536,7 @@ try {
   console.log('  ..  relaunching to verify restore + resume')
 
   ;({ app, page } = await launch())
+  launchedApp = app
   await page.waitForFunction(
     () => document.querySelectorAll('[data-testid="file-row"]').length === 3,
     undefined,
@@ -468,5 +588,8 @@ try {
   console.error(`\nFAILED: ${error.message}\n`)
   process.exitCode = 1
 } finally {
+  if (launchedApp) await launchedApp.close().catch(() => undefined)
+  updateServer.closeAllConnections?.()
+  await new Promise((resolve) => updateServer.close(resolve))
   await fs.rm(work, { recursive: true, force: true }).catch(() => undefined)
 }

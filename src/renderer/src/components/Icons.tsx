@@ -246,6 +246,16 @@ export function HelpIcon({ size = 18, ...props }: IconProps) {
   )
 }
 
+export function UpdateIcon({ size = 16, ...props }: IconProps) {
+  return (
+    <Stroke size={size} {...props}>
+      <path d="M12 4v10" />
+      <path d="m8 10.5 4 4 4-4" />
+      <path d="M5 18h14" />
+    </Stroke>
+  )
+}
+
 export function ReelGraphic({ className }: { className?: string }) {
   const holes = Array.from({ length: 6 }, (_, index) => {
     const angle = ((index * 60 - 90) * Math.PI) / 180

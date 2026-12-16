@@ -1,9 +1,10 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, protocol, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, protocol, shell, Tray } from 'electron'
 import type { MenuItemConstructorOptions, OpenDialogOptions } from 'electron'
 import path from 'node:path'
 import { scanMany } from './library'
 import { handleMediaRequest, MediaGuard, registerMediaScheme } from './media'
 import { RootStore } from './store'
+import { checkForUpdates, isAllowedExternalUrl } from './updater'
 import type { Locale, MediaNode } from '../shared/types'
 
 const menuText: Record<Locale, Record<string, string>> = {
@@ -17,7 +18,10 @@ const menuText: Record<Locale, Record<string, string>> = {
     about: 'A private screening room for local films.',
     edit: 'Edit',
     window: 'Window',
-    help: 'Help'
+    help: 'Help',
+    trayShow: 'Show Nocturne',
+    trayQuit: 'Quit Nocturne',
+    checkUpdates: 'Check for Updates…'
   },
   zh: {
     file: '文件',
@@ -29,7 +33,10 @@ const menuText: Record<Locale, Record<string, string>> = {
     about: '为本地影片准备的私人放映室。',
     edit: '编辑',
     window: '窗口',
-    help: '帮助'
+    help: '帮助',
+    trayShow: '显示 Nocturne',
+    trayQuit: '退出 Nocturne',
+    checkUpdates: '检查更新…'
   }
 }
 
@@ -46,10 +53,79 @@ registerMediaScheme()
 
 const guard = new MediaGuard()
 let mainWindow: BrowserWindow | null = null
+let tray: Tray | null = null
 let store: RootStore
 
 function sendToRenderer(channel: string): void {
   mainWindow?.webContents.send(channel)
+}
+
+function showMainWindow(): void {
+  if (!mainWindow) {
+    void createWindow()
+    return
+  }
+  if (mainWindow.isMinimized()) mainWindow.restore()
+  mainWindow.show()
+  mainWindow.focus()
+}
+
+function refreshTrayMenu(): void {
+  if (!tray) return
+  const text = menuText[currentLocale]
+  tray.setContextMenu(
+    Menu.buildFromTemplate([
+      { label: text.trayShow, click: () => showMainWindow() },
+      { type: 'separator' },
+      {
+        label: text.importFolder,
+        click: () => {
+          if (!mainWindow) {
+            void createWindow()
+            return
+          }
+          showMainWindow()
+          sendToRenderer('menu:import')
+        }
+      },
+      { label: text.toggleIndex, click: () => sendToRenderer('menu:toggle-sidebar') },
+      {
+        label: text.checkUpdates,
+        click: () => {
+          if (!mainWindow) {
+            void createWindow()
+            return
+          }
+          showMainWindow()
+          sendToRenderer('menu:check-updates')
+        }
+      },
+      { type: 'separator' },
+      { label: text.trayQuit, click: () => app.quit() }
+    ])
+  )
+}
+
+function createTray(): void {
+  if (tray) return
+  const isMac = process.platform === 'darwin'
+  const fileName = isMac ? 'trayTemplate.png' : 'tray.png'
+  const iconPath = app.isPackaged
+    ? path.join(process.resourcesPath, fileName)
+    : path.join(__dirname, '../../build', fileName)
+  const image = nativeImage.createFromPath(iconPath)
+  if (image.isEmpty()) return
+  if (isMac) image.setTemplateImage(true)
+  tray = new Tray(image)
+  tray.setToolTip('Nocturne')
+  if (!isMac) tray.on('click', () => showMainWindow())
+  refreshTrayMenu()
+}
+
+function applyDevDockIcon(): void {
+  if (process.platform !== 'darwin' || app.isPackaged || !app.dock) return
+  const image = nativeImage.createFromPath(path.join(__dirname, '../../build/icon.png'))
+  if (!image.isEmpty()) app.dock.setIcon(image)
 }
 
 function buildMenu(locale: Locale = currentLocale): void {
@@ -63,6 +139,10 @@ function buildMenu(locale: Locale = currentLocale): void {
             label: 'Nocturne',
             submenu: [
               { role: 'about' as const },
+              {
+                label: text.checkUpdates,
+                click: () => sendToRenderer('menu:check-updates')
+              },
               { type: 'separator' as const },
               { role: 'hide' as const },
               { role: 'hideOthers' as const },
@@ -131,7 +211,20 @@ function buildMenu(locale: Locale = currentLocale): void {
             { role: 'front' }
           ]
         : [{ role: 'minimize' }, { role: 'close' }]
-    }
+    },
+    ...(isMac
+      ? []
+      : ([
+          {
+            label: text.help,
+            submenu: [
+              {
+                label: text.checkUpdates,
+                click: () => sendToRenderer('menu:check-updates')
+              }
+            ]
+          }
+        ] satisfies MenuItemConstructorOptions[]))
   ]
 
   Menu.setApplicationMenu(Menu.buildFromTemplate(template))
@@ -208,6 +301,7 @@ app.whenReady().then(async () => {
     if (locale === currentLocale) return
     currentLocale = locale
     buildMenu(locale)
+    refreshTrayMenu()
     app.setAboutPanelOptions({
       applicationName: 'Nocturne',
       applicationVersion: app.getVersion(),
@@ -251,7 +345,21 @@ app.whenReady().then(async () => {
     guard.addMany(remaining)
   })
 
+  ipcMain.handle('updates:check', () => checkForUpdates())
+
+  ipcMain.handle('shell:open-external', async (_event, url: unknown) => {
+    if (!isAllowedExternalUrl(url)) return false
+    try {
+      await shell.openExternal(url)
+      return true
+    } catch {
+      return false
+    }
+  })
+
   buildMenu()
+  createTray()
+  applyDevDockIcon()
   await createWindow()
 
   app.on('activate', () => {

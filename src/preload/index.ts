@@ -25,9 +25,14 @@ const api = {
     }
   },
   mediaUrl: (filePath: string): string => `vid://media/${encodeURIComponent(filePath)}`,
+  checkForUpdates: (): Promise<unknown> => ipcRenderer.invoke('updates:check'),
+  openExternal: (url: string): Promise<boolean> =>
+    ipcRenderer.invoke('shell:open-external', url),
   onMenuImport: (callback: () => void): (() => void) => subscribe('menu:import', callback),
   onMenuToggleSidebar: (callback: () => void): (() => void) =>
     subscribe('menu:toggle-sidebar', callback),
+  onMenuCheckUpdates: (callback: () => void): (() => void) =>
+    subscribe('menu:check-updates', callback),
   setLocale: (locale: 'en' | 'zh'): void => {
     ipcRenderer.send('app:set-locale', locale)
   }

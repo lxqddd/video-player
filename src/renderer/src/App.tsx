@@ -25,8 +25,9 @@ import { Sidebar } from './components/Sidebar'
 import { Deck } from './components/Deck'
 import { EmptyStage } from './components/EmptyStage'
 import { HelpModal } from './components/HelpModal'
+import { UpdateModal } from './components/UpdateModal'
 import { DropVeil } from './components/DropVeil'
-import { HelpIcon, PanelLeftIcon, PlusIcon } from './components/Icons'
+import { HelpIcon, PanelLeftIcon, PlusIcon, UpdateIcon } from './components/Icons'
 
 const desktopApi = typeof window !== 'undefined' ? window.nocturne : undefined
 const isDesktop = Boolean(desktopApi)
@@ -101,6 +102,7 @@ export default function App() {
   )
   const [mobileOpen, setMobileOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
+  const [updatesOpen, setUpdatesOpen] = useState(false)
   const [dragActive, setDragActive] = useState(false)
   const [isPlaying, setIsPlaying] = useState(false)
   const [currentTime, setCurrentTime] = useState(0)
@@ -421,9 +423,13 @@ export default function App() {
     const offToggle = desktopApi.onMenuToggleSidebar(() => {
       toggleSidebar()
     })
+    const offUpdates = desktopApi.onMenuCheckUpdates(() => {
+      setUpdatesOpen(true)
+    })
     return () => {
       offImport()
       offToggle()
+      offUpdates()
     }
   }, [handleImport, toggleSidebar])
 
@@ -684,7 +690,7 @@ export default function App() {
         return
       }
       if (modifier || event.altKey) return
-      if (helpOpen) return
+      if (helpOpen || updatesOpen) return
 
       switch (event.key) {
         case ' ':
@@ -762,6 +768,7 @@ export default function App() {
     focusFilter,
     handleImport,
     helpOpen,
+    updatesOpen,
     playNext,
     playPrev,
     seekBy,
@@ -935,12 +942,26 @@ export default function App() {
               </button>
             </div>
 
+            {isDesktop && (
+              <button
+                type="button"
+                className="tool-button updates-button"
+                onClick={() => setUpdatesOpen(true)}
+                aria-label={t('updates.buttonTitle')}
+                title={t('updates.buttonTitle')}
+                data-testid="updates-button"
+              >
+                <UpdateIcon size={15} />
+                <span className="tool-label">{t('updates.button')}</span>
+              </button>
+            )}
             <button
               type="button"
               className="tool-button"
               onClick={() => setHelpOpen(true)}
               aria-label={t('app.openManualAria')}
               title={t('app.openManualTitle')}
+              data-testid="help-button"
             >
               <HelpIcon size={15} />
               <span className="tool-label">{t('app.keys')}</span>
@@ -1073,6 +1094,12 @@ export default function App() {
 
       {dragActive && <DropVeil t={t} />}
       <HelpModal open={helpOpen} onClose={() => setHelpOpen(false)} t={t} />
+      <UpdateModal
+        open={updatesOpen}
+        onClose={() => setUpdatesOpen(false)}
+        locale={locale}
+        t={t}
+      />
     </div>
   )
 }
